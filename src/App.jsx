@@ -7,19 +7,7 @@ import SidebarRight from "./components/SidebarRight";
 import Footer from "./components/Footer";
 import { CURRENT_USER, TOPICS, initialPosts } from "./data/posts";
 
-const STORAGE_KEY = "letters_social_posts_v1";
 const THEME_KEY = "letters_social_theme_v1";
-
-function loadInitialPosts() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return initialPosts;
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : initialPosts;
-  } catch {
-    return initialPosts;
-  }
-}
 
 function loadInitialTheme() {
   try {
@@ -31,7 +19,7 @@ function loadInitialTheme() {
 }
 
 function App() {
-  const [posts, setPosts] = useState(loadInitialPosts);
+  const [posts, setPosts] = useState(initialPosts);
   const [theme, setTheme] = useState(loadInitialTheme);
   const [showFeed, setShowFeed] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -40,13 +28,7 @@ function App() {
   const [selectedAuthor, setSelectedAuthor] = useState(null);
   const [sortBy, setSortBy] = useState("newest");
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(posts));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [posts]);
+  console.log("Render App");
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -94,8 +76,8 @@ function App() {
         post.id === id
           ? {
               ...post,
-              liked: !post.liked,
-              likes: post.liked ? Math.max(0, post.likes - 1) : post.likes + 1,
+              liked: true,
+              likes: post.likes + 1,
             }
           : post
       )

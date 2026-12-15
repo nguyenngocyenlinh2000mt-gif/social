@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import PostCard from "./PostCard";
 
 function NewsFeed({
@@ -13,6 +14,13 @@ function NewsFeed({
   onSelectTopic,
   onSelectAuthor,
 }) {
+  console.log("Render NewsFeed");
+
+  useEffect(() => {
+    console.log("NewsFeed: effect setup");
+    return () => console.log("NewsFeed: effect cleanup");
+  }, []);
+
   return (
     <section className="feed" aria-label="Bảng tin">
       <div className="feed-header">
