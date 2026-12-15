@@ -78,6 +78,7 @@ function App() {
               ...post,
               liked: true,
               likes: post.likes + 1,
+              userLikes: (post.userLikes || 0) + 1,
             }
           : post
       )
@@ -131,7 +132,7 @@ function App() {
     return {
       totalCount: posts.length,
       mineCount: posts.filter((p) => p.isMine).length,
-      likedCount: posts.filter((p) => p.liked).length,
+      likedCount: posts.reduce((sum, p) => sum + (p.userLikes || 0), 0),
       savedCount: posts.filter((p) => p.saved).length,
     };
   }, [posts]);
