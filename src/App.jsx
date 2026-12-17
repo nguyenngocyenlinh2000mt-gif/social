@@ -5,11 +5,11 @@ import StoryBar from "./components/StoryBar";
 import CreatePost from "./components/CreatePost";
 import NewsFeed from "./components/NewsFeed";
 import SidebarRight from "./components/SidebarRight";
-import Footer from "./components/Footer";
 import {
   CURRENT_USER,
   INITIAL_NOTIFICATIONS,
   INITIAL_STORIES,
+  POST_CARD_THEMES,
   TOPICS,
   initialPosts,
 } from "./data/posts";
@@ -32,6 +32,9 @@ function App() {
   const [toast, setToast] = useState(null);
   const [theme, setTheme] = useState(loadInitialTheme);
   const [showFeed, setShowFeed] = useState(true);
+  const [showSearch, setShowSearch] = useState(false);
+  const [showComposer, setShowComposer] = useState(true);
+  const [showNoti, setShowNoti] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState("all");
   const [selectedTopic, setSelectedTopic] = useState(null);
@@ -94,8 +97,8 @@ function App() {
       viewed: false,
     };
     setStories((prev) => [newStory, ...prev]);
-    pushNotification("Bạn vừa đăng một khoảnh khắc mới");
-    showToast("Đã đăng khoảnh khắc mới!");
+    pushNotification("Bạn vừa đăng một tin mới");
+    showToast("Đã đăng tin mới!");
   }
 
   function handleMarkStoryViewed(id) {
@@ -114,6 +117,7 @@ function App() {
       author: CURRENT_USER.name,
       handle: CURRENT_USER.handle,
       avatarColor: CURRENT_USER.avatarColor,
+      cardBg: POST_CARD_THEMES[posts.length % POST_CARD_THEMES.length],
       time: "Vừa xong",
       topic,
       feeling: feeling || null,
@@ -131,7 +135,7 @@ function App() {
       setActiveTab("all");
     }
     pushNotification(`Bạn vừa đăng bài mới ở #${topic}`);
-    showToast("Đã đăng bài viết mới!");
+    showToast("Đã chia sẻ bài viết mới!");
   }
 
   function handleToggleLike(id) {
@@ -157,7 +161,7 @@ function App() {
       )
     );
     if (target) {
-      showToast(target.saved ? "Đã bỏ lưu bài viết" : "Đã lưu bài viết!");
+      showToast(target.saved ? "Đã bỏ lưu bài viết" : "Đã lưu vào bộ sưu tập!");
     }
   }
 
@@ -175,7 +179,7 @@ function App() {
           : post
       )
     );
-    showToast("Đã gửi bình luận!");
+    showToast("Đã đăng bình luận!");
   }
 
   function handleEditPost(id, newContent) {
@@ -193,11 +197,11 @@ function App() {
   }
 
   function handleSharePost(post) {
-    const shareText = `${post.author} (#${post.topic}): "${post.content}"`;
+    const shareText = `${post.handle} (#${post.topic}): "${post.content}"`;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(shareText).catch(() => {});
     }
-    showToast("Đã sao chép nội dung để chia sẻ!");
+    showToast("Đã sao chép bài viết để chia sẻ!");
   }
 
   function handleSelectTopic(topic) {
@@ -214,6 +218,8 @@ function App() {
     setSelectedTopic(null);
     setSelectedAuthor(null);
   }
+
+  const unreadCount = notifications.filter((n) => n.unread).length;
 
   const stats = useMemo(() => {
     return {
@@ -250,7 +256,7 @@ function App() {
   const filterParts = [];
   if (activeTab === "liked") filterParts.push("Đã thích");
   if (activeTab === "saved") filterParts.push("Đã lưu");
-  if (activeTab === "mine") filterParts.push("Bài của tôi");
+  if (activeTab === "mine") filterParts.push("Trang cá nhân");
   if (selectedTopic) filterParts.push(`#${selectedTopic}`);
   if (selectedAuthor) filterParts.push(selectedAuthor);
   if (searchQuery.trim()) filterParts.push(`"${searchQuery.trim()}"`);
@@ -259,31 +265,112 @@ function App() {
   const activeFiltersLabel = `Đang lọc: ${filterParts.join(" · ")}`;
 
   return (
-    <div className="app-shell">
+    <div className="ig-shell">
       <Header
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
-        totalPosts={posts.length}
-        currentUser={CURRENT_USER}
         theme={theme}
         onToggleTheme={handleToggleTheme}
-        notifications={notifications}
-        onMarkAllRead={handleMarkAllRead}
+        unreadCount={unreadCount}
+        onToggleNotifications={() => setShowNoti((prev) => !prev)}
       />
 
-      <div className="layout">
-        <SidebarLeft
-          currentUser={CURRENT_USER}
-          stats={stats}
-          activeTab={activeTab}
-          onTabChange={setActiveTab}
-          sortBy={sortBy}
-          onSortChange={setSortBy}
-          showFeed={showFeed}
-          onToggleFeed={() => setShowFeed((prev) => !prev)}
-        />
+      <SidebarLeft
+        currentUser={CURRENT_USER}
+        stats={stats}
+        activeTab={activeTab}
+        onTabChange={(tab) => {
+          setActiveTab(tab);
+          setShowNoti(false);
+        }}
+        sortBy={sortBy}
+        onSortChange={setSortBy}
+        showFeed={showFeed}
+        onToggleFeed={() => setShowFeed((prev) => !prev)}
+        showSearch={showSearch}
+        onToggleSearch={() => setShowSearch((prev) => !prev)}
+        showComposer={showComposer}
+        onToggleComposer={() => setShowComposer((prev) => !prev)}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+        unreadCount={unreadCount}
+        showNoti={showNoti}
+        onToggleNoti={() => setShowNoti((prev) => !prev)}
+      />
 
-        <main className="main-col">
+      {showNoti && (
+        <div
+          className="ig-noti-drawer card"
+          role="region"
+          aria-label="Thông báo hoạt động"
+        >
+          <div className="noti-popover-head">
+            <strong>Thông báo</strong>
+            <div className="noti-head-actions">
+              {unreadCount > 0 && (
+                <button
+                  type="button"
+                  className="btn-link"
+                  onClick={handleMarkAllRead}
+                >
+                  Đánh dấu đã đọc
+                </button>
+              )}
+              <button
+                type="button"
+                className="icon-close-btn"
+                onClick={() => setShowNoti(false)}
+                aria-label="Đóng thông báo"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+          <ul className="noti-list">
+            {notifications.map((item) => (
+              <li
+                key={item.id}
+                className={`noti-item ${item.unread ? "unread" : ""}`}
+              >
+                <span className="noti-dot" aria-hidden="true" />
+                <div>
+                  <p>{item.text}</p>
+                  <span>{item.time}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className="ig-main-area">
+        <main className="ig-feed-col">
+          {showSearch && (
+            <div className="ig-search-bar card">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Tìm bài viết, @username, #chủđề..."
+                autoFocus
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="search-clear"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Xóa tìm kiếm"
+                >
+                  ×
+                </button>
+              )}
+            </div>
+          )}
+
           <StoryBar
             stories={stories}
             currentUser={CURRENT_USER}
@@ -292,11 +379,13 @@ function App() {
             onReactStory={handleReactStory}
           />
 
-          <CreatePost
-            currentUser={CURRENT_USER}
-            topics={TOPICS}
-            onCreatePost={handleCreatePost}
-          />
+          {showComposer && (
+            <CreatePost
+              currentUser={CURRENT_USER}
+              topics={TOPICS}
+              onCreatePost={handleCreatePost}
+            />
+          )}
 
           {showFeed ? (
             <NewsFeed
@@ -329,6 +418,8 @@ function App() {
         </main>
 
         <SidebarRight
+          currentUser={CURRENT_USER}
+          stats={stats}
           posts={posts}
           topics={TOPICS}
           selectedTopic={selectedTopic}
@@ -343,8 +434,6 @@ function App() {
           {toast}
         </div>
       )}
-
-      <Footer />
     </div>
   );
 }

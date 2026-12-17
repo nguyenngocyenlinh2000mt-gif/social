@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { getInitials, getTopicStyle } from "../data/posts";
+import { POST_CARD_THEMES, getInitials } from "../data/posts";
 
 function PostCard({
   post,
@@ -18,10 +18,15 @@ function PostCard({
   const [imgError, setImgError] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editDraft, setEditDraft] = useState(post.content);
+  const [burstHeart, setBurstHeart] = useState(false);
 
   console.log("Render PostCard:", post.id);
 
-  const topicStyle = getTopicStyle(post.topic);
+  function handleDoubleClickMedia() {
+    onToggleLike(post.id);
+    setBurstHeart(true);
+    setTimeout(() => setBurstHeart(false), 650);
+  }
 
   function handleCommentSubmit(e) {
     e.preventDefault();
@@ -29,6 +34,7 @@ function PostCard({
     if (!trimmed) return;
     onAddComment(post.id, trimmed);
     setCommentText("");
+    setShowComments(true);
   }
 
   function handleSaveEdit(e) {
@@ -39,53 +45,50 @@ function PostCard({
     setIsEditing(false);
   }
 
+  const cardGradient =
+    post.cardBg || POST_CARD_THEMES[post.id % POST_CARD_THEMES.length];
+
   return (
-    <article className="card post-card">
-      <div className="post-header">
-        <div className="post-author-wrap">
-          <div
-            className="avatar avatar-md"
-            style={{ background: post.avatarColor || "linear-gradient(135deg, #4f46e5, #2563eb)" }}
+    <article className="ig-post">
+      <div className="ig-post-header">
+        <div className="ig-post-author">
+          <button
+            type="button"
+            className="ig-mini-ring"
+            onClick={() => onSelectAuthor(post.author)}
+            aria-label={`Xem bài của ${post.author}`}
           >
-            {getInitials(post.author)}
-          </div>
-          <div className="post-author-info">
-            <div className="post-author-row">
+            <span className="ig-mini-ring-inner">
+              <span
+                className="avatar avatar-sm"
+                style={{ background: post.avatarColor }}
+              >
+                {getInitials(post.author)}
+              </span>
+            </span>
+          </button>
+
+          <div className="ig-post-meta">
+            <div className="ig-post-meta-top">
               <button
                 type="button"
-                className="author-link"
+                className="ig-username"
                 onClick={() => onSelectAuthor(post.author)}
               >
-                {post.author}
+                {post.handle}
               </button>
-              <span className="post-handle">{post.handle}</span>
-              {post.feeling && (
-                <span className="post-feeling">
-                  · {post.feeling.emoji} {post.feeling.label}
-                </span>
-              )}
+              <span className="ig-dot">•</span>
+              <span className="ig-time">{post.time}</span>
+              {post.edited && <span className="ig-time">· Đã sửa</span>}
             </div>
-            <span className="post-time">
-              {post.time}
-              {post.edited ? " · Đã chỉnh sửa" : ""}
+            <span className="ig-subline">
+              {post.author}
+              {post.feeling ? ` · ${post.feeling.emoji} ${post.feeling.label}` : ""}
             </span>
           </div>
         </div>
 
-        <div className="post-header-right">
-          {post.topic && (
-            <button
-              type="button"
-              className="topic-pill topic-badge"
-              style={{
-                color: topicStyle.color,
-                backgroundColor: topicStyle.bg,
-              }}
-              onClick={() => onSelectTopic(post.topic)}
-            >
-              #{post.topic}
-            </button>
-          )}
+        <div className="ig-post-header-right">
           {post.isMine && !isEditing && (
             <button
               type="button"
@@ -94,7 +97,6 @@ function PostCard({
                 setEditDraft(post.content);
                 setIsEditing(true);
               }}
-              title="Sửa bài viết"
             >
               Sửa
             </button>
@@ -104,7 +106,6 @@ function PostCard({
               type="button"
               className="btn-delete"
               onClick={() => onDeletePost(post.id)}
-              title="Xóa bài viết"
             >
               Xóa
             </button>
@@ -113,7 +114,7 @@ function PostCard({
       </div>
 
       {isEditing ? (
-        <form className="edit-post-form" onSubmit={handleSaveEdit}>
+        <form className="edit-post-form ig-edit-pad" onSubmit={handleSaveEdit}>
           <textarea
             className="composer-textarea"
             rows={3}
@@ -135,131 +136,172 @@ function PostCard({
               className="btn-primary btn-sm"
               disabled={!editDraft.trim()}
             >
-              Lưu thay đổi
+              Lưu
             </button>
           </div>
         </form>
       ) : (
-        <p className="post-content">{post.content}</p>
-      )}
-
-      {post.imageUrl && !imgError && (
-        <div className="post-media">
-          <img
-            src={post.imageUrl}
-            alt={`Ảnh đính kèm của ${post.author}`}
-            onError={() => setImgError(true)}
-          />
-        </div>
-      )}
-
-      <div className="post-stats-line">
-        <span>{post.likes} lượt thích</span>
-        <span className="dot-sep">·</span>
-        <span>{post.comments.length} bình luận</span>
-      </div>
-
-      <div className="post-actions post-actions-4">
-        <button
-          type="button"
-          className={`action-btn ${post.liked ? "is-liked" : ""}`}
-          onClick={() => onToggleLike(post.id)}
+        <div
+          className="ig-media-frame"
+          onDoubleClick={handleDoubleClickMedia}
+          title="Nhấn đúp để thả tim"
         >
-          <svg className={post.liked ? "heart-pop" : ""} viewBox="0 0 24 24" width="17" height="17" fill={post.liked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-          </svg>
-          <span>Thích</span>
-        </button>
-
-        <button
-          type="button"
-          className={`action-btn ${showComments ? "is-active" : ""}`}
-          onClick={() => setShowComments((prev) => !prev)}
-        >
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-          </svg>
-          <span>Bình luận</span>
-        </button>
-
-        <button
-          type="button"
-          className="action-btn"
-          onClick={() => onSharePost(post)}
-        >
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <circle cx="18" cy="5" r="3" />
-            <circle cx="6" cy="12" r="3" />
-            <circle cx="18" cy="19" r="3" />
-            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
-            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
-          </svg>
-          <span>Chia sẻ</span>
-        </button>
-
-        <button
-          type="button"
-          className={`action-btn ${post.saved ? "is-saved" : ""}`}
-          onClick={() => onToggleSave(post.id)}
-        >
-          <svg viewBox="0 0 24 24" width="17" height="17" fill={post.saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-          </svg>
-          <span>{post.saved ? "Đã lưu" : "Lưu"}</span>
-        </button>
-      </div>
-
-      {showComments && (
-        <div className="comments-box">
-          {post.comments.length === 0 ? (
-            <p className="comments-empty">
-              Chưa có bình luận nào. Hãy là người đầu tiên!
-            </p>
+          {post.imageUrl && !imgError ? (
+            <img
+              className="ig-media-img"
+              src={post.imageUrl}
+              alt={`Ảnh của ${post.author}`}
+              onError={() => setImgError(true)}
+            />
           ) : (
-            <ul className="comments-list">
-              {post.comments.map((c) => (
-                <li key={c.id} className="comment-item">
-                  <div
-                    className="avatar avatar-xs"
-                    style={{
-                      background:
-                        c.author === currentUser.name
-                          ? currentUser.avatarColor
-                          : "linear-gradient(135deg, #64748b, #475569)",
-                    }}
-                  >
-                    {getInitials(c.author)}
-                  </div>
-                  <div className="comment-bubble">
-                    <div className="comment-meta">
-                      <strong>{c.author}</strong>
-                      <span>{c.time}</span>
-                    </div>
-                    <p>{c.text}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <div className="ig-quote-card" style={{ background: cardGradient }}>
+              {post.topic && (
+                <span className="ig-quote-tag">#{post.topic}</span>
+              )}
+              <p className="ig-quote-text">{post.content}</p>
+              <span className="ig-quote-author">— {post.author}</span>
+            </div>
           )}
 
-          <form className="comment-form" onSubmit={handleCommentSubmit}>
-            <input
-              type="text"
-              className="text-input"
-              value={commentText}
-              onChange={(e) => setCommentText(e.target.value)}
-              placeholder="Viết bình luận..."
-            />
-            <button
-              type="submit"
-              className="btn-primary btn-sm"
-              disabled={!commentText.trim()}
-            >
-              Gửi
-            </button>
-          </form>
+          {burstHeart && (
+            <div className="ig-heart-burst" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="84" height="84" fill="#ffffff">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+              </svg>
+            </div>
+          )}
         </div>
       )}
+
+      <div className="ig-post-body">
+        <div className="ig-action-bar">
+          <div className="ig-action-left">
+            <button
+              type="button"
+              className={`ig-icon-action ${post.liked ? "is-liked" : ""}`}
+              onClick={() => onToggleLike(post.id)}
+              aria-label="Thích"
+              title="Thích"
+            >
+              <svg className={post.liked ? "heart-pop" : ""} viewBox="0 0 24 24" width="24" height="24" fill={post.liked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              className="ig-icon-action"
+              onClick={() => setShowComments((prev) => !prev)}
+              aria-label="Bình luận"
+              title="Bình luận"
+            >
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              className="ig-icon-action"
+              onClick={() => onSharePost(post)}
+              aria-label="Chia sẻ"
+              title="Chia sẻ"
+            >
+              <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13" />
+                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+              </svg>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            className={`ig-icon-action ${post.saved ? "is-saved" : ""}`}
+            onClick={() => onToggleSave(post.id)}
+            aria-label={post.saved ? "Bỏ lưu" : "Lưu bài viết"}
+            title={post.saved ? "Đã lưu" : "Lưu"}
+          >
+            <svg viewBox="0 0 24 24" width="24" height="24" fill={post.saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+            </svg>
+          </button>
+        </div>
+
+        <div className="ig-likes-count">{post.likes} lượt thích</div>
+
+        <div className="ig-caption">
+          <button
+            type="button"
+            className="ig-username ig-caption-user"
+            onClick={() => onSelectAuthor(post.author)}
+          >
+            {post.handle}
+          </button>{" "}
+          <span>{post.content}</span>{" "}
+          {post.topic && (
+            <button
+              type="button"
+              className="ig-hashtag"
+              onClick={() => onSelectTopic(post.topic)}
+            >
+              #{post.topic}
+            </button>
+          )}
+        </div>
+
+        {post.comments.length > 0 && (
+          <button
+            type="button"
+            className="ig-view-comments"
+            onClick={() => setShowComments((prev) => !prev)}
+          >
+            {showComments
+              ? "Ẩn bình luận"
+              : `Xem tất cả ${post.comments.length} bình luận`}
+          </button>
+        )}
+
+        {showComments && (
+          <ul className="ig-comments-list">
+            {post.comments.map((c) => (
+              <li key={c.id} className="ig-comment-row">
+                <div
+                  className="avatar avatar-xs"
+                  style={{
+                    background:
+                      c.author === currentUser.name
+                        ? currentUser.avatarColor
+                        : "linear-gradient(135deg, #64748b, #475569)",
+                  }}
+                >
+                  {getInitials(c.author)}
+                </div>
+                <div className="ig-comment-text">
+                  <strong>{c.author}</strong> <span>{c.text}</span>
+                  <div className="ig-comment-time">{c.time}</div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <form className="ig-comment-form" onSubmit={handleCommentSubmit}>
+          <input
+            type="text"
+            className="ig-comment-input"
+            value={commentText}
+            onChange={(e) => setCommentText(e.target.value)}
+            placeholder="Thêm bình luận..."
+          />
+          <button
+            type="submit"
+            className="ig-comment-submit"
+            disabled={!commentText.trim()}
+          >
+            Đăng
+          </button>
+        </form>
+      </div>
     </article>
   );
 }

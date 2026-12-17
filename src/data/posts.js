@@ -1,8 +1,8 @@
 export const CURRENT_USER = {
   name: "Bạn",
-  handle: "@sinhvien_web",
+  handle: "sinhvien_web",
   role: "Sinh viên lớp Ứng dụng Web",
-  avatarColor: "linear-gradient(135deg, #4f46e5, #2563eb)",
+  avatarColor: "linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888)",
 };
 
 export const TOPICS = ["React", "HọcTập", "ChiaSẻ", "HỏiĐáp", "DựÁn"];
@@ -16,26 +16,34 @@ export const FEELINGS = [
 ];
 
 export const STORY_THEMES = [
-  "linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%)",
-  "linear-gradient(135deg, #ec4899 0%, #f59e0b 100%)",
+  "linear-gradient(135deg, #833ab4 0%, #fd1d1d 50%, #fcb045 100%)",
+  "linear-gradient(135deg, #f09433 0%, #dc2743 50%, #bc1888 100%)",
+  "linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%)",
   "linear-gradient(135deg, #10b981 0%, #0284c7 100%)",
-  "linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%)",
-  "linear-gradient(135deg, #0f172a 0%, #334155 100%)",
+  "linear-gradient(135deg, #111827 0%, #374151 100%)",
+];
+
+export const POST_CARD_THEMES = [
+  "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+  "linear-gradient(135deg, #f093fb 0%, #f5576c 100%)",
+  "linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)",
+  "linear-gradient(135deg, #fa709a 0%, #fee140 100%)",
+  "linear-gradient(135deg, #30cfd0 0%, #330867 100%)",
 ];
 
 export const TOPIC_COLORS = {
-  React: { color: "#0284c7", bg: "rgba(14, 165, 233, 0.12)" },
-  "HọcTập": { color: "#7c3aed", bg: "rgba(139, 92, 246, 0.12)" },
-  "ChiaSẻ": { color: "#059669", bg: "rgba(16, 185, 129, 0.12)" },
-  "HỏiĐáp": { color: "#d97706", bg: "rgba(245, 158, 11, 0.14)" },
-  "DựÁn": { color: "#db2777", bg: "rgba(236, 72, 153, 0.12)" },
+  React: { color: "#0095f6", bg: "rgba(0, 149, 246, 0.1)" },
+  "HọcTập": { color: "#833ab4", bg: "rgba(131, 58, 180, 0.1)" },
+  "ChiaSẻ": { color: "#059669", bg: "rgba(16, 185, 129, 0.1)" },
+  "HỏiĐáp": { color: "#e6683c", bg: "rgba(230, 104, 60, 0.12)" },
+  "DựÁn": { color: "#dc2743", bg: "rgba(220, 39, 67, 0.1)" },
 };
 
 export function getTopicStyle(topic) {
   return (
     TOPIC_COLORS[topic] || {
-      color: "#4f46e5",
-      bg: "rgba(79, 70, 229, 0.12)",
+      color: "#0095f6",
+      bg: "rgba(0, 149, 246, 0.1)",
     }
   );
 }
@@ -51,9 +59,9 @@ export const INITIAL_STORIES = [
   {
     id: 1,
     author: "Nguyễn Minh Anh",
-    handle: "@minhanh",
+    handle: "minhanh",
     avatarColor: "linear-gradient(135deg, #0ea5e9, #2563eb)",
-    time: "15 phút trước",
+    time: "15 phút",
     bg: STORY_THEMES[0],
     emoji: "⚛️",
     text: "Vừa hoàn thành bài tập React Component đầu tiên! Code chạy mượt quá mọi người ơi.",
@@ -62,21 +70,21 @@ export const INITIAL_STORIES = [
   {
     id: 2,
     author: "Trần Quốc Bảo",
-    handle: "@quocbao",
+    handle: "quocbao",
     avatarColor: "linear-gradient(135deg, #8b5cf6, #6366f1)",
-    time: "42 phút trước",
-    bg: STORY_THEMES[3],
+    time: "42 phút",
+    bg: STORY_THEMES[1],
     emoji: "🎨",
-    text: "Đang thử chế độ Dark Mode trên Letters Social Mini, nhìn dịu mắt thật sự!",
+    text: "Đang thử chế độ Dark Mode trên Letters Social Mini, nhìn giống IG thật sự!",
     viewed: false,
   },
   {
     id: 3,
     author: "Phạm Thu Hà",
-    handle: "@thuha",
+    handle: "thuha",
     avatarColor: "linear-gradient(135deg, #f59e0b, #ea580c)",
-    time: "1 giờ trước",
-    bg: STORY_THEMES[1],
+    time: "1 giờ",
+    bg: STORY_THEMES[2],
     emoji: "☕",
     text: "Cà phê sáng + học useEffect setup & cleanup cùng lớp Ứng dụng Web.",
     viewed: false,
@@ -84,12 +92,23 @@ export const INITIAL_STORIES = [
   {
     id: 4,
     author: "Lê Hoài Nam",
-    handle: "@hoainam",
+    handle: "hoainam",
     avatarColor: "linear-gradient(135deg, #10b981, #0d9488)",
-    time: "2 giờ trước",
-    bg: STORY_THEMES[2],
+    time: "2 giờ",
+    bg: STORY_THEMES[3],
     emoji: "🚀",
     text: "Ai có mẹo CSS Grid responsive hay chia sẻ lên bảng tin nhé!",
+    viewed: false,
+  },
+  {
+    id: 5,
+    author: "Võ Gia Huy",
+    handle: "giahuy",
+    avatarColor: "linear-gradient(135deg, #ec4899, #f43f5e)",
+    time: "3 giờ",
+    bg: STORY_THEMES[4],
+    emoji: "🔥",
+    text: "Bấm đúp vào ảnh bài viết để thả tim nhanh giống Instagram nhé!",
     viewed: false,
   },
 ];
@@ -97,19 +116,19 @@ export const INITIAL_STORIES = [
 export const INITIAL_NOTIFICATIONS = [
   {
     id: 1,
-    text: "Trần Quốc Bảo đã bình luận trong bài viết của Nguyễn Minh Anh",
+    text: "quocbao đã bình luận trong bài viết của minhanh",
     time: "10 phút trước",
     unread: true,
   },
   {
     id: 2,
-    text: "Phạm Thu Hà đã chia sẻ một câu hỏi mới ở #HỏiĐáp",
+    text: "thuha đã đăng một câu hỏi mới ở #HỏiĐáp",
     time: "25 phút trước",
     unread: true,
   },
   {
     id: 3,
-    text: "Võ Gia Huy đã đăng bài mới ở #DựÁn",
+    text: "giahuy đã chia sẻ bài mới ở #DựÁn",
     time: "1 giờ trước",
     unread: true,
   },
@@ -119,8 +138,9 @@ export const initialPosts = [
   {
     id: 1,
     author: "Nguyễn Minh Anh",
-    handle: "@minhanh",
+    handle: "minhanh",
     avatarColor: "linear-gradient(135deg, #0ea5e9, #2563eb)",
+    cardBg: POST_CARD_THEMES[0],
     time: "08:30",
     topic: "React",
     feeling: { emoji: "🚀", label: "Hào hứng" },
@@ -142,8 +162,9 @@ export const initialPosts = [
   {
     id: 2,
     author: "Trần Quốc Bảo",
-    handle: "@quocbao",
+    handle: "quocbao",
     avatarColor: "linear-gradient(135deg, #8b5cf6, #6366f1)",
+    cardBg: POST_CARD_THEMES[1],
     time: "09:15",
     topic: "HọcTập",
     feeling: { emoji: "💻", label: "Đang code" },
@@ -171,8 +192,9 @@ export const initialPosts = [
   {
     id: 3,
     author: "Lê Hoài Nam",
-    handle: "@hoainam",
+    handle: "hoainam",
     avatarColor: "linear-gradient(135deg, #10b981, #0d9488)",
+    cardBg: POST_CARD_THEMES[2],
     time: "10:00",
     topic: "ChiaSẻ",
     feeling: null,
@@ -187,8 +209,9 @@ export const initialPosts = [
   {
     id: 4,
     author: "Phạm Thu Hà",
-    handle: "@thuha",
+    handle: "thuha",
     avatarColor: "linear-gradient(135deg, #f59e0b, #ea580c)",
+    cardBg: POST_CARD_THEMES[3],
     time: "11:20",
     topic: "HỏiĐáp",
     feeling: { emoji: "☕", label: "Thư giãn" },
@@ -210,8 +233,9 @@ export const initialPosts = [
   {
     id: 5,
     author: "Võ Gia Huy",
-    handle: "@giahuy",
+    handle: "giahuy",
     avatarColor: "linear-gradient(135deg, #ec4899, #f43f5e)",
+    cardBg: POST_CARD_THEMES[4],
     time: "13:45",
     topic: "DựÁn",
     feeling: { emoji: "🔥", label: "Quyết tâm" },

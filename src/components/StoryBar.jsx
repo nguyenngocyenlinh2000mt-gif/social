@@ -68,52 +68,45 @@ function StoryBar({
 
   return (
     <>
-      <section className="card stories-card" aria-label="Khoảnh khắc lớp học">
-        <div className="stories-header">
-          <span className="stories-label">Khoảnh khắc lớp học</span>
-          <span className="stories-sub">{stories.length} tin đang hoạt động</span>
-        </div>
-
-        <div className="stories-track">
+      <section className="ig-stories" aria-label="Tin của lớp">
+        <div className="ig-stories-track">
           <button
             type="button"
-            className="story-item story-add"
+            className="ig-story-item"
             onClick={() => setShowCreate(true)}
           >
-            <div className="story-ring story-ring-add">
-              <div
-                className="avatar avatar-md"
-                style={{ background: currentUser.avatarColor }}
-              >
-                +
+            <div className="ig-story-ring ig-story-ring-own">
+              <div className="ig-story-ring-inner">
+                <div
+                  className="avatar ig-avatar-story"
+                  style={{ background: currentUser.avatarColor }}
+                >
+                  {getInitials(currentUser.name)}
+                </div>
               </div>
+              <span className="ig-story-plus" aria-hidden="true">+</span>
             </div>
-            <span className="story-name">Tạo tin</span>
+            <span className="ig-story-name">Tin của bạn</span>
           </button>
 
           {stories.map((story, idx) => (
             <button
               key={story.id}
               type="button"
-              className="story-item"
+              className="ig-story-item"
               onClick={() => openStory(idx)}
             >
-              <div
-                className={`story-ring ${story.viewed ? "is-viewed" : ""}`}
-                style={!story.viewed ? { background: story.bg } : undefined}
-              >
-                <div className="story-ring-inner">
+              <div className={`ig-story-ring ${story.viewed ? "is-viewed" : ""}`}>
+                <div className="ig-story-ring-inner">
                   <div
-                    className="avatar avatar-md"
+                    className="avatar ig-avatar-story"
                     style={{ background: story.avatarColor }}
                   >
                     {getInitials(story.author)}
                   </div>
                 </div>
               </div>
-              <span className="story-name">
-                {story.author.split(" ").slice(-1)[0]}
-              </span>
+              <span className="ig-story-name">{story.handle}</span>
             </button>
           ))}
         </div>
@@ -153,7 +146,7 @@ function StoryBar({
                   {getInitials(activeStory.author)}
                 </div>
                 <div>
-                  <strong>{activeStory.author}</strong>
+                  <strong>{activeStory.handle}</strong>
                   <span>{activeStory.time}</span>
                 </div>
               </div>
@@ -222,7 +215,7 @@ function StoryBar({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="story-create-header">
-              <h3>Tạo khoảnh khắc mới</h3>
+              <h3>Tạo tin mới</h3>
               <button
                 type="button"
                 className="icon-close-btn"
@@ -235,7 +228,7 @@ function StoryBar({
 
             <div className="story-preview-box" style={{ background: storyBg }}>
               <span className="story-preview-emoji">{storyEmoji}</span>
-              <p>{storyText.trim() || "Viết vài dòng chia sẻ nhanh với lớp..."}</p>
+              <p>{storyText.trim() || "Chia sẻ khoảnh khắc nhanh với lớp..."}</p>
             </div>
 
             <form onSubmit={handleCreateSubmit} className="story-create-form">
