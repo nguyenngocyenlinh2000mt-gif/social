@@ -3,7 +3,17 @@ export const CURRENT_USER = {
   handle: "sinhvien_web",
   role: "Sinh viên lớp Ứng dụng Web",
   avatarColor: "linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888)",
+  avatarUrl: "",
 };
+
+export const AVATAR_COLORS = [
+  "linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888)",
+  "linear-gradient(135deg, #0095f6, #4f46e5)",
+  "linear-gradient(135deg, #8b5cf6, #ec4899)",
+  "linear-gradient(135deg, #10b981, #0ea5e9)",
+  "linear-gradient(135deg, #f59e0b, #ef4444)",
+  "linear-gradient(135deg, #1e293b, #475569)",
+];
 
 export const TOPICS = ["React", "HọcTập", "ChiaSẻ", "HỏiĐáp", "DựÁn"];
 

@@ -9,6 +9,7 @@ function SidebarRight({
   onSelectTopic,
   selectedAuthor,
   onSelectAuthor,
+  onOpenEditProfile,
 }) {
   const topicCounts = topics.map((topic) => ({
     name: topic,
@@ -34,17 +35,39 @@ function SidebarRight({
   return (
     <aside className="ig-right-col">
       <div className="ig-profile-switch">
-        <div
-          className="avatar avatar-md"
-          style={{ background: currentUser.avatarColor }}
-        >
-          {getInitials(currentUser.name)}
-        </div>
+        {currentUser.avatarUrl ? (
+          <img
+            className="avatar avatar-md avatar-img"
+            src={currentUser.avatarUrl}
+            alt={currentUser.name}
+          />
+        ) : (
+          <div
+            className="avatar avatar-md"
+            style={{ background: currentUser.avatarColor }}
+          >
+            {getInitials(currentUser.name)}
+          </div>
+        )}
         <div className="ig-profile-switch-info">
           <strong>{currentUser.handle}</strong>
           <span>{currentUser.name} · {currentUser.role}</span>
         </div>
-        <span className="ig-mini-stat">{stats.totalCount} bài</span>
+        <button
+          type="button"
+          className="ig-follow-btn"
+          onClick={onOpenEditProfile}
+        >
+          Chỉnh sửa
+        </button>
+      </div>
+
+      <div className="ig-mini-stats-bar">
+        <span><strong>{stats.totalCount}</strong> bài viết</span>
+        <span>·</span>
+        <span><strong>{stats.likedCount}</strong> lượt thích</span>
+        <span>·</span>
+        <span><strong>{stats.savedCount}</strong> đã lưu</span>
       </div>
 
       <div className="ig-suggest-section">

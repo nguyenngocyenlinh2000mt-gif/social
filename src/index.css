@@ -1620,6 +1620,136 @@ select {
 }
 
 /* Empty State & Toast */
+/* Profile Header Card & Edit Profile Modal */
+.avatar-img {
+  object-fit: cover;
+}
+
+.ig-mini-stats-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-top: -10px;
+}
+
+.ig-mini-stats-bar strong {
+  color: var(--text);
+}
+
+.ig-profile-banner-card {
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  animation: fadeSlideUp 0.2s ease both;
+}
+
+.ig-profile-ring-lg {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  padding: 3px;
+  background: var(--ig-ring);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.ig-avatar-xl {
+  width: 74px;
+  height: 74px;
+  font-size: 24px;
+}
+
+.ig-profile-details {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ig-profile-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ig-profile-top-row h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.ig-profile-counts {
+  display: flex;
+  gap: 16px;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+
+.ig-profile-counts strong {
+  color: var(--text);
+}
+
+.ig-profile-bio {
+  font-size: 13.5px;
+}
+
+.ig-profile-bio p {
+  margin: 2px 0 0;
+  color: var(--muted);
+}
+
+.profile-edit-modal {
+  width: 100%;
+  max-width: 440px;
+  padding: 20px;
+}
+
+.profile-edit-preview {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  margin-bottom: 14px;
+}
+
+.profile-edit-preview strong {
+  display: block;
+  font-size: 15px;
+}
+
+.profile-edit-preview span {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.profile-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field-group > span {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+/* Empty State & Toast */
 .empty-state {
   padding: 32px 20px;
   text-align: center;

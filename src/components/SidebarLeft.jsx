@@ -116,12 +116,20 @@ function SidebarLeft({
             className={`ig-nav-item ${activeTab === "mine" ? "active" : ""}`}
             onClick={() => onTabChange("mine")}
           >
-            <span
-              className="avatar avatar-nav"
-              style={{ background: currentUser.avatarColor }}
-            >
-              {getInitials(currentUser.name)}
-            </span>
+            {currentUser.avatarUrl ? (
+              <img
+                className="avatar avatar-nav avatar-img"
+                src={currentUser.avatarUrl}
+                alt={currentUser.name}
+              />
+            ) : (
+              <span
+                className="avatar avatar-nav"
+                style={{ background: currentUser.avatarColor }}
+              >
+                {getInitials(currentUser.name)}
+              </span>
+            )}
             <span className="ig-nav-label">Trang cá nhân</span>
             <span className="ig-nav-pill">{stats.mineCount}</span>
           </button>

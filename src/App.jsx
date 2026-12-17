@@ -5,16 +5,19 @@ import StoryBar from "./components/StoryBar";
 import CreatePost from "./components/CreatePost";
 import NewsFeed from "./components/NewsFeed";
 import SidebarRight from "./components/SidebarRight";
+import EditProfileModal from "./components/EditProfileModal";
 import {
   CURRENT_USER,
   INITIAL_NOTIFICATIONS,
   INITIAL_STORIES,
   POST_CARD_THEMES,
   TOPICS,
+  getInitials,
   initialPosts,
 } from "./data/posts";
 
 const THEME_KEY = "letters_social_theme_v1";
+const PROFILE_KEY = "letters_social_profile_v1";
 
 function loadInitialTheme() {
   try {
@@ -25,8 +28,23 @@ function loadInitialTheme() {
   }
 }
 
+function loadInitialProfile() {
+  try {
+    const raw = localStorage.getItem(PROFILE_KEY);
+    if (!raw) return CURRENT_USER;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed.name === "string" && typeof parsed.handle === "string") {
+      return { ...CURRENT_USER, ...parsed };
+    }
+    return CURRENT_USER;
+  } catch {
+    return CURRENT_USER;
+  }
+}
+
 function App() {
   const [posts, setPosts] = useState(initialPosts);
+  const [currentUser, setCurrentUser] = useState(loadInitialProfile);
   const [stories, setStories] = useState(INITIAL_STORIES);
   const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
   const [toast, setToast] = useState(null);
@@ -35,6 +53,7 @@ function App() {
   const [showSearch, setShowSearch] = useState(false);
   const [showComposer, setShowComposer] = useState(true);
   const [showNoti, setShowNoti] = useState(false);
+  const [showEditProfile, setShowEditProfile] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState("all");
   const [selectedTopic, setSelectedTopic] = useState(null);
@@ -52,6 +71,14 @@ function App() {
       // Ignore storage errors
     }
   }, [theme]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(currentUser));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [currentUser]);
 
   useEffect(() => {
     document.title = `Letters Social - ${posts.length} bài viết`;
@@ -84,20 +111,52 @@ function App() {
     setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
   }
 
+  function handleSaveProfile(updated) {
+    setCurrentUser(updated);
+    setPosts((prev) =>
+      prev.map((p) =>
+        p.isMine
+          ? {
+              ...p,
+              author: updated.name,
+              handle: updated.handle,
+              avatarColor: updated.avatarColor,
+              avatarUrl: updated.avatarUrl,
+            }
+          : p
+      )
+    );
+    setStories((prev) =>
+      prev.map((s) =>
+        s.isMine
+          ? {
+              ...s,
+              author: updated.name,
+              handle: updated.handle,
+              avatarColor: updated.avatarColor,
+            }
+          : s
+      )
+    );
+    setShowEditProfile(false);
+    showToast("Đã cập nhật hồ sơ cá nhân!");
+  }
+
   function handleAddStory({ text, emoji, bg }) {
     const newStory = {
       id: Date.now(),
-      author: CURRENT_USER.name,
-      handle: CURRENT_USER.handle,
-      avatarColor: CURRENT_USER.avatarColor,
+      author: currentUser.name,
+      handle: currentUser.handle,
+      avatarColor: currentUser.avatarColor,
       time: "Vừa xong",
       bg,
       emoji,
       text,
       viewed: false,
+      isMine: true,
     };
     setStories((prev) => [newStory, ...prev]);
-    pushNotification("Bạn vừa đăng một tin mới");
+    pushNotification(`${currentUser.handle} vừa đăng một tin mới`);
     showToast("Đã đăng tin mới!");
   }
 
@@ -114,9 +173,10 @@ function App() {
   function handleCreatePost({ content, topic, feeling, imageUrl }) {
     const newPost = {
       id: Date.now(),
-      author: CURRENT_USER.name,
-      handle: CURRENT_USER.handle,
-      avatarColor: CURRENT_USER.avatarColor,
+      author: currentUser.name,
+      handle: currentUser.handle,
+      avatarColor: currentUser.avatarColor,
+      avatarUrl: currentUser.avatarUrl,
       cardBg: POST_CARD_THEMES[posts.length % POST_CARD_THEMES.length],
       time: "Vừa xong",
       topic,
@@ -134,7 +194,7 @@ function App() {
     if (activeTab === "liked" || activeTab === "saved") {
       setActiveTab("all");
     }
-    pushNotification(`Bạn vừa đăng bài mới ở #${topic}`);
+    pushNotification(`${currentUser.handle} vừa đăng bài mới ở #${topic}`);
     showToast("Đã chia sẻ bài viết mới!");
   }
 
@@ -168,7 +228,7 @@ function App() {
   function handleAddComment(postId, text) {
     const newComment = {
       id: Date.now(),
-      author: CURRENT_USER.name,
+      author: currentUser.name,
       time: "Vừa xong",
       text,
     };
@@ -276,7 +336,7 @@ function App() {
       />
 
       <SidebarLeft
-        currentUser={CURRENT_USER}
+        currentUser={currentUser}
         stats={stats}
         activeTab={activeTab}
         onTabChange={(tab) => {
@@ -371,9 +431,56 @@ function App() {
             </div>
           )}
 
+          {activeTab === "mine" && (
+            <section className="card ig-profile-banner-card" aria-label="Hồ sơ cá nhân">
+              <div className="ig-profile-ring-lg">
+                <div className="ig-story-ring-inner">
+                  {currentUser.avatarUrl ? (
+                    <img
+                      className="avatar ig-avatar-xl avatar-img"
+                      src={currentUser.avatarUrl}
+                      alt={currentUser.name}
+                    />
+                  ) : (
+                    <div
+                      className="avatar ig-avatar-xl"
+                      style={{ background: currentUser.avatarColor }}
+                    >
+                      {getInitials(currentUser.name)}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="ig-profile-details">
+                <div className="ig-profile-top-row">
+                  <h2>{currentUser.handle}</h2>
+                  <button
+                    type="button"
+                    className="btn-secondary btn-sm"
+                    onClick={() => setShowEditProfile(true)}
+                  >
+                    Chỉnh sửa trang cá nhân
+                  </button>
+                </div>
+
+                <div className="ig-profile-counts">
+                  <span><strong>{stats.mineCount}</strong> bài viết</span>
+                  <span><strong>{stats.likedCount}</strong> lượt thích</span>
+                  <span><strong>{stats.savedCount}</strong> đã lưu</span>
+                </div>
+
+                <div className="ig-profile-bio">
+                  <strong>{currentUser.name}</strong>
+                  <p>{currentUser.role}</p>
+                </div>
+              </div>
+            </section>
+          )}
+
           <StoryBar
             stories={stories}
-            currentUser={CURRENT_USER}
+            currentUser={currentUser}
             onAddStory={handleAddStory}
             onMarkViewed={handleMarkStoryViewed}
             onReactStory={handleReactStory}
@@ -381,7 +488,7 @@ function App() {
 
           {showComposer && (
             <CreatePost
-              currentUser={CURRENT_USER}
+              currentUser={currentUser}
               topics={TOPICS}
               onCreatePost={handleCreatePost}
             />
@@ -390,7 +497,7 @@ function App() {
           {showFeed ? (
             <NewsFeed
               posts={filteredPosts}
-              currentUser={CURRENT_USER}
+              currentUser={currentUser}
               activeFiltersLabel={activeFiltersLabel}
               hasActiveFilters={hasActiveFilters}
               onResetFilters={handleResetFilters}
@@ -418,7 +525,7 @@ function App() {
         </main>
 
         <SidebarRight
-          currentUser={CURRENT_USER}
+          currentUser={currentUser}
           stats={stats}
           posts={posts}
           topics={TOPICS}
@@ -426,8 +533,17 @@ function App() {
           onSelectTopic={handleSelectTopic}
           selectedAuthor={selectedAuthor}
           onSelectAuthor={handleSelectAuthor}
+          onOpenEditProfile={() => setShowEditProfile(true)}
         />
       </div>
+
+      {showEditProfile && (
+        <EditProfileModal
+          currentUser={currentUser}
+          onSave={handleSaveProfile}
+          onClose={() => setShowEditProfile(false)}
+        />
+      )}
 
       {toast && (
         <div className="toast-pill" role="status" aria-live="polite">

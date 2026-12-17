@@ -36,12 +36,20 @@ function CreatePost({ currentUser, topics, onCreatePost }) {
     <section className="card composer-card" aria-label="Tạo bài viết mới">
       <form onSubmit={handleSubmit}>
         <div className="composer-top">
-          <div
-            className="avatar avatar-md"
-            style={{ background: currentUser.avatarColor }}
-          >
-            {getInitials(currentUser.name)}
-          </div>
+          {currentUser.avatarUrl ? (
+            <img
+              className="avatar avatar-md avatar-img"
+              src={currentUser.avatarUrl}
+              alt={currentUser.name}
+            />
+          ) : (
+            <div
+              className="avatar avatar-md"
+              style={{ background: currentUser.avatarColor }}
+            >
+              {getInitials(currentUser.name)}
+            </div>
+          )}
           <div className="composer-input-wrap">
             {feeling && (
               <div className="selected-feeling-chip">

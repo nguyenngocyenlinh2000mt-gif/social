@@ -77,12 +77,20 @@ function StoryBar({
           >
             <div className="ig-story-ring ig-story-ring-own">
               <div className="ig-story-ring-inner">
-                <div
-                  className="avatar ig-avatar-story"
-                  style={{ background: currentUser.avatarColor }}
-                >
-                  {getInitials(currentUser.name)}
-                </div>
+                {currentUser.avatarUrl ? (
+                  <img
+                    className="avatar ig-avatar-story avatar-img"
+                    src={currentUser.avatarUrl}
+                    alt={currentUser.name}
+                  />
+                ) : (
+                  <div
+                    className="avatar ig-avatar-story"
+                    style={{ background: currentUser.avatarColor }}
+                  >
+                    {getInitials(currentUser.name)}
+                  </div>
+                )}
               </div>
               <span className="ig-story-plus" aria-hidden="true">+</span>
             </div>

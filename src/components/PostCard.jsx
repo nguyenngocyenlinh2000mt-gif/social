@@ -59,12 +59,20 @@ function PostCard({
             aria-label={`Xem bài của ${post.author}`}
           >
             <span className="ig-mini-ring-inner">
-              <span
-                className="avatar avatar-sm"
-                style={{ background: post.avatarColor }}
-              >
-                {getInitials(post.author)}
-              </span>
+              {post.avatarUrl ? (
+                <img
+                  className="avatar avatar-sm avatar-img"
+                  src={post.avatarUrl}
+                  alt={post.author}
+                />
+              ) : (
+                <span
+                  className="avatar avatar-sm"
+                  style={{ background: post.avatarColor }}
+                >
+                  {getInitials(post.author)}
+                </span>
+              )}
             </span>
           </button>
 
