@@ -6,6 +6,7 @@ import CreatePost from "./components/CreatePost";
 import NewsFeed from "./components/NewsFeed";
 import SidebarRight from "./components/SidebarRight";
 import EditProfileModal from "./components/EditProfileModal";
+import Snowfall from "./components/Snowfall";
 import {
   CURRENT_USER,
   INITIAL_NOTIFICATIONS,
@@ -113,6 +114,11 @@ function App() {
 
   function handleSaveProfile(updated) {
     setCurrentUser(updated);
+    try {
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(updated));
+    } catch {
+      // Ignore storage quota errors
+    }
     setPosts((prev) =>
       prev.map((p) =>
         p.isMine
@@ -327,6 +333,8 @@ function App() {
 
   return (
     <div className="ig-shell">
+      <Snowfall />
+      <div className="xmas-garland-bar" aria-hidden="true" />
       <Header
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}

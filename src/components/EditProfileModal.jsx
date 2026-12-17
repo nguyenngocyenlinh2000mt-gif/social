@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AVATAR_COLORS, getInitials } from "../data/posts";
+import { AVATAR_COLORS, compressImageFile, getInitials } from "../data/posts";
 
 function EditProfileModal({ currentUser, onSave, onClose }) {
   const [name, setName] = useState(currentUser.name || "");
@@ -12,17 +12,16 @@ function EditProfileModal({ currentUser, onSave, onClose }) {
   const [previewErr, setPreviewErr] = useState(false);
   const avatarFileRef = useRef(null);
 
-  function handleAvatarFile(e) {
+  async function handleAvatarFile(e) {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setAvatarUrl(reader.result);
-        setPreviewErr(false);
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      const compressed = await compressImageFile(file, 260, 0.82);
+      setAvatarUrl(compressed);
+      setPreviewErr(false);
+    } catch {
+      setPreviewErr(true);
+    }
     e.target.value = "";
   }
 

@@ -1,5 +1,10 @@
 import { useRef, useState } from "react";
-import { FEELINGS, getInitials, getTopicStyle } from "../data/posts";
+import {
+  FEELINGS,
+  compressImageFile,
+  getInitials,
+  getTopicStyle,
+} from "../data/posts";
 
 const MAX_LENGTH = 500;
 
@@ -21,15 +26,32 @@ function CreatePost({ currentUser, topics, onCreatePost }) {
   const [feeling, setFeeling] = useState(null);
   const [showFeelings, setShowFeelings] = useState(false);
   const [imageUrl, setImageUrl] = useState("");
-  const [showImageInput, setShowImageInput] = useState(false);
+  const [uploadedPhoto, setUploadedPhoto] = useState("");
+  const [showUrlInput, setShowUrlInput] = useState(false);
   const [attachments, setAttachments] = useState([]);
+  const photoInputRef = useRef(null);
   const fileInputRef = useRef(null);
 
+  const previewPhoto = uploadedPhoto || imageUrl.trim();
   const remaining = MAX_LENGTH - content.length;
   const canSubmit =
     content.trim().length > 0 ||
-    imageUrl.trim().length > 0 ||
+    previewPhoto.length > 0 ||
     attachments.length > 0;
+
+  async function handlePhotoChange(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await compressImageFile(file, 1080, 0.84);
+      setUploadedPhoto(dataUrl);
+      setImageUrl("");
+      setShowUrlInput(false);
+    } catch {
+      setUploadedPhoto(URL.createObjectURL(file));
+    }
+    e.target.value = "";
+  }
 
   function handleFileChange(e) {
     const files = Array.from(e.target.files || []);
@@ -56,7 +78,7 @@ function CreatePost({ currentUser, topics, onCreatePost }) {
     e.preventDefault();
     if (!canSubmit) return;
 
-    const firstImageAttachment = !imageUrl.trim()
+    const firstImageAttachment = !previewPhoto
       ? attachments.find((a) => a.isImage)
       : null;
 
@@ -64,11 +86,15 @@ function CreatePost({ currentUser, topics, onCreatePost }) {
       ? attachments.filter((a) => a.id !== firstImageAttachment.id)
       : attachments;
 
+    const finalImage = previewPhoto || firstImageAttachment?.url || "";
+
     onCreatePost({
-      content: content.trim() || "Đã chia sẻ tệp đính kèm",
+      content:
+        content.trim() ||
+        (finalImage ? "Đã chia sẻ một khoảnh khắc Giáng sinh 🎄" : "Đã chia sẻ tệp đính kèm"),
       topic,
       feeling,
-      imageUrl: imageUrl.trim() || firstImageAttachment?.url || "",
+      imageUrl: finalImage,
       attachments: remainingAttachments,
     });
 
@@ -76,7 +102,8 @@ function CreatePost({ currentUser, topics, onCreatePost }) {
     setFeeling(null);
     setShowFeelings(false);
     setImageUrl("");
-    setShowImageInput(false);
+    setUploadedPhoto("");
+    setShowUrlInput(false);
     setAttachments([]);
   }
 
@@ -119,10 +146,19 @@ function CreatePost({ currentUser, topics, onCreatePost }) {
               maxLength={MAX_LENGTH}
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              placeholder="Bạn muốn chia sẻ điều gì với lớp hôm nay?"
+              placeholder="Chia sẻ ảnh hoặc điều gì đó ấm áp mùa Giáng sinh..."
             />
           </div>
         </div>
+
+        <input
+          ref={photoInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden-file-input"
+          onChange={handlePhotoChange}
+          aria-label="Chọn ảnh để đăng"
+        />
 
         <input
           ref={fileInputRef}
@@ -132,6 +168,46 @@ function CreatePost({ currentUser, topics, onCreatePost }) {
           onChange={handleFileChange}
           aria-label="Chọn tệp đính kèm"
         />
+
+        {previewPhoto && (
+          <div className="composer-photo-preview-wrap">
+            <div className="composer-preview composer-preview-lg">
+              <img
+                src={previewPhoto}
+                alt="Xem trước ảnh bài viết"
+                onError={(e) => {
+                  e.currentTarget.style.display = "none";
+                }}
+              />
+              <button
+                type="button"
+                className="photo-remove-btn"
+                onClick={() => {
+                  setUploadedPhoto("");
+                  setImageUrl("");
+                }}
+                aria-label="Gỡ ảnh"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+        )}
+
+        {showUrlInput && (
+          <div className="composer-image-row">
+            <input
+              type="url"
+              className="text-input"
+              value={imageUrl}
+              onChange={(e) => {
+                setImageUrl(e.target.value);
+                setUploadedPhoto("");
+              }}
+              placeholder="Hoặc dán URL hình ảnh (https://...)"
+            />
+          </div>
+        )}
 
         {attachments.length > 0 && (
           <div className="composer-attachments">
@@ -187,29 +263,6 @@ function CreatePost({ currentUser, topics, onCreatePost }) {
           </div>
         )}
 
-        {showImageInput && (
-          <div className="composer-image-row">
-            <input
-              type="url"
-              className="text-input"
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              placeholder="Dán URL hình ảnh (https://...)"
-            />
-            {imageUrl.trim() && (
-              <div className="composer-preview">
-                <img
-                  src={imageUrl.trim()}
-                  alt="Xem trước ảnh đính kèm"
-                  onError={(e) => {
-                    e.currentTarget.style.display = "none";
-                  }}
-                />
-              </div>
-            )}
-          </div>
-        )}
-
         <div className="composer-topics">
           {topics.map((t) => {
             const style = getTopicStyle(t);
@@ -240,26 +293,34 @@ function CreatePost({ currentUser, topics, onCreatePost }) {
           <div className="composer-tools">
             <button
               type="button"
-              className={`btn-ghost ${attachments.length > 0 ? "active" : ""}`}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
-              </svg>
-              <span>Đính kèm tệp</span>
-            </button>
-
-            <button
-              type="button"
-              className={`btn-ghost ${showImageInput ? "active" : ""}`}
-              onClick={() => setShowImageInput((prev) => !prev)}
+              className={`btn-ghost ${uploadedPhoto ? "active" : ""}`}
+              onClick={() => photoInputRef.current?.click()}
             >
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
                 <circle cx="8.5" cy="8.5" r="1.5" />
                 <polyline points="21 15 16 10 5 21" />
               </svg>
-              <span>URL ảnh</span>
+              <span>Đăng ảnh</span>
+            </button>
+
+            <button
+              type="button"
+              className={`btn-ghost ${attachments.length > 0 ? "active" : ""}`}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+              </svg>
+              <span>Tệp</span>
+            </button>
+
+            <button
+              type="button"
+              className={`btn-ghost ${showUrlInput ? "active" : ""}`}
+              onClick={() => setShowUrlInput((prev) => !prev)}
+            >
+              <span>Link ảnh</span>
             </button>
 
             <button
@@ -267,13 +328,7 @@ function CreatePost({ currentUser, topics, onCreatePost }) {
               className={`btn-ghost ${showFeelings || feeling ? "active" : ""}`}
               onClick={() => setShowFeelings((prev) => !prev)}
             >
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="10" />
-                <path d="M8 14s1.5 2 4 2 4-2 4-2" />
-                <line x1="9" y1="9" x2="9.01" y2="9" />
-                <line x1="15" y1="9" x2="15.01" y2="9" />
-              </svg>
-              <span>Cảm xúc</span>
+              <span>😊</span>
             </button>
 
             <span className={`char-count ${remaining < 50 ? "warn" : ""}`}>
