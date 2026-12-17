@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AVATAR_COLORS, getInitials } from "../data/posts";
 
 function EditProfileModal({ currentUser, onSave, onClose }) {
@@ -10,6 +10,21 @@ function EditProfileModal({ currentUser, onSave, onClose }) {
     currentUser.avatarColor || AVATAR_COLORS[0]
   );
   const [previewErr, setPreviewErr] = useState(false);
+  const avatarFileRef = useRef(null);
+
+  function handleAvatarFile(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setAvatarUrl(reader.result);
+        setPreviewErr(false);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  }
 
   useEffect(() => {
     function handleKeyDown(e) {
@@ -124,19 +139,47 @@ function EditProfileModal({ currentUser, onSave, onClose }) {
             />
           </label>
 
-          <label className="field-group">
-            <span>URL ảnh đại diện (tùy chọn)</span>
+          <div className="field-group">
+            <span>Ảnh đại diện (tải từ máy hoặc dán URL)</span>
+            <div className="avatar-upload-row">
+              <input
+                ref={avatarFileRef}
+                type="file"
+                accept="image/*"
+                className="hidden-file-input"
+                onChange={handleAvatarFile}
+              />
+              <button
+                type="button"
+                className="btn-secondary btn-sm"
+                onClick={() => avatarFileRef.current?.click()}
+              >
+                Chọn ảnh từ máy
+              </button>
+              {avatarUrl && (
+                <button
+                  type="button"
+                  className="btn-link"
+                  onClick={() => {
+                    setAvatarUrl("");
+                    setPreviewErr(false);
+                  }}
+                >
+                  Xóa ảnh
+                </button>
+              )}
+            </div>
             <input
               type="url"
               className="text-input"
-              value={avatarUrl}
+              value={avatarUrl.startsWith("data:") ? "" : avatarUrl}
               onChange={(e) => {
                 setAvatarUrl(e.target.value);
                 setPreviewErr(false);
               }}
-              placeholder="https://... (để trống để dùng chữ cái)"
+              placeholder="Hoặc dán URL ảnh (https://...)"
             />
-          </label>
+          </div>
 
           <div className="field-group">
             <span>Màu nền avatar</span>

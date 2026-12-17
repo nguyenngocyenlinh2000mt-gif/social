@@ -257,6 +257,38 @@ function PostCard({
           )}
         </div>
 
+        {post.attachments && post.attachments.length > 0 && (
+          <div className="ig-attachments-list">
+            {post.attachments.map((att) => (
+              <a
+                key={att.id}
+                className="ig-attachment-card"
+                href={att.url}
+                download={att.name}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {att.isImage ? (
+                  <img
+                    src={att.url}
+                    alt={att.name}
+                    className="attachment-thumb"
+                  />
+                ) : (
+                  <span className={`ig-file-badge ext-${(att.ext || "file").toLowerCase()}`}>
+                    {att.ext || "FILE"}
+                  </span>
+                )}
+                <div className="ig-attachment-meta">
+                  <strong>{att.name}</strong>
+                  <span>{att.size}</span>
+                </div>
+                <span className="ig-file-download">Tải về</span>
+              </a>
+            ))}
+          </div>
+        )}
+
         {post.comments.length > 0 && (
           <button
             type="button"

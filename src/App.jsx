@@ -170,7 +170,7 @@ function App() {
     showToast(`Đã thả ${emoji} cho tin của ${author}`);
   }
 
-  function handleCreatePost({ content, topic, feeling, imageUrl }) {
+  function handleCreatePost({ content, topic, feeling, imageUrl, attachments }) {
     const newPost = {
       id: Date.now(),
       author: currentUser.name,
@@ -183,6 +183,7 @@ function App() {
       feeling: feeling || null,
       content,
       imageUrl,
+      attachments: attachments || [],
       likes: 0,
       liked: false,
       saved: false,
