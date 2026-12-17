@@ -14,6 +14,11 @@ function SidebarRight({
   }));
   const maxTopicCount = Math.max(1, ...topicCounts.map((t) => t.count));
 
+  const topPost = posts.reduce(
+    (best, current) => (!best || current.likes > best.likes ? current : best),
+    null
+  );
+
   const authorMap = new Map();
   posts.forEach((p) => {
     const existing = authorMap.get(p.author);
@@ -32,6 +37,29 @@ function SidebarRight({
 
   return (
     <aside className="sidebar-right">
+      {topPost && (
+        <div className="card side-card spotlight-card">
+          <div className="spotlight-head">
+            <span className="spotlight-badge">Nổi bật nhất</span>
+            <span className="spotlight-likes">❤️ {topPost.likes}</span>
+          </div>
+          <p className="spotlight-text">{topPost.content}</p>
+          <button
+            type="button"
+            className="spotlight-author"
+            onClick={() => onSelectAuthor(topPost.author)}
+          >
+            <span
+              className="avatar avatar-xs"
+              style={{ background: topPost.avatarColor }}
+            >
+              {getInitials(topPost.author)}
+            </span>
+            <span>{topPost.author}</span>
+          </button>
+        </div>
+      )}
+
       <div className="card side-card">
         <h3 className="side-title">Chủ đề nổi bật</h3>
         <div className="topic-list">
@@ -69,7 +97,10 @@ function SidebarRight({
       </div>
 
       <div className="card side-card">
-        <h3 className="side-title">Thành viên lớp</h3>
+        <div className="side-title-row">
+          <h3 className="side-title">Thành viên lớp</h3>
+          <span className="online-pill">{authors.length} online</span>
+        </div>
         <ul className="member-list">
           {authors.map((member) => (
             <li key={member.name}>

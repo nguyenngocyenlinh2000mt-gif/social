@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { getInitials, getTopicStyle } from "../data/posts";
+import { FEELINGS, getInitials, getTopicStyle } from "../data/posts";
 
 const MAX_LENGTH = 500;
 
 function CreatePost({ currentUser, topics, onCreatePost }) {
   const [content, setContent] = useState("");
   const [topic, setTopic] = useState(topics[0] || "React");
+  const [feeling, setFeeling] = useState(null);
+  const [showFeelings, setShowFeelings] = useState(false);
   const [imageUrl, setImageUrl] = useState("");
   const [showImageInput, setShowImageInput] = useState(false);
 
@@ -19,10 +21,13 @@ function CreatePost({ currentUser, topics, onCreatePost }) {
     onCreatePost({
       content: content.trim(),
       topic,
+      feeling,
       imageUrl: imageUrl.trim(),
     });
 
     setContent("");
+    setFeeling(null);
+    setShowFeelings(false);
     setImageUrl("");
     setShowImageInput(false);
   }
@@ -37,15 +42,53 @@ function CreatePost({ currentUser, topics, onCreatePost }) {
           >
             {getInitials(currentUser.name)}
           </div>
-          <textarea
-            className="composer-textarea"
-            rows={3}
-            maxLength={MAX_LENGTH}
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            placeholder="Bạn muốn chia sẻ điều gì với lớp hôm nay?"
-          />
+          <div className="composer-input-wrap">
+            {feeling && (
+              <div className="selected-feeling-chip">
+                <span>
+                  đang cảm thấy {feeling.emoji} <strong>{feeling.label}</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setFeeling(null)}
+                  aria-label="Bỏ cảm xúc"
+                >
+                  ×
+                </button>
+              </div>
+            )}
+            <textarea
+              className="composer-textarea"
+              rows={3}
+              maxLength={MAX_LENGTH}
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              placeholder="Bạn muốn chia sẻ điều gì với lớp hôm nay?"
+            />
+          </div>
         </div>
+
+        {showFeelings && (
+          <div className="feeling-picker">
+            {FEELINGS.map((f) => {
+              const active = feeling?.label === f.label;
+              return (
+                <button
+                  key={f.label}
+                  type="button"
+                  className={`feeling-option ${active ? "active" : ""}`}
+                  onClick={() => {
+                    setFeeling(active ? null : f);
+                    setShowFeelings(false);
+                  }}
+                >
+                  <span>{f.emoji}</span>
+                  <span>{f.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {showImageInput && (
           <div className="composer-image-row">
@@ -110,8 +153,23 @@ function CreatePost({ currentUser, topics, onCreatePost }) {
               </svg>
               <span>Thêm ảnh</span>
             </button>
+
+            <button
+              type="button"
+              className={`btn-ghost ${showFeelings || feeling ? "active" : ""}`}
+              onClick={() => setShowFeelings((prev) => !prev)}
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M8 14s1.5 2 4 2 4-2 4-2" />
+                <line x1="9" y1="9" x2="9.01" y2="9" />
+                <line x1="15" y1="9" x2="15.01" y2="9" />
+              </svg>
+              <span>Cảm xúc</span>
+            </button>
+
             <span className={`char-count ${remaining < 50 ? "warn" : ""}`}>
-              Còn {remaining} ký tự
+              Còn {remaining}
             </span>
           </div>
 

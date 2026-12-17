@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { getInitials } from "../data/posts";
 
 function Header({
@@ -7,7 +8,16 @@ function Header({
   currentUser,
   theme,
   onToggleTheme,
+  notifications,
+  onMarkAllRead,
 }) {
+  const [showNoti, setShowNoti] = useState(false);
+  const unreadCount = notifications.filter((n) => n.unread).length;
+
+  function handleToggleNoti() {
+    setShowNoti((prev) => !prev);
+  }
+
   return (
     <header className="topbar">
       <div className="topbar-inner">
@@ -49,6 +59,59 @@ function Header({
         </div>
 
         <div className="topbar-right">
+          <div className="noti-wrap">
+            <button
+              type="button"
+              className={`theme-toggle noti-btn ${showNoti ? "is-open" : ""}`}
+              onClick={handleToggleNoti}
+              title="Thông báo hoạt động"
+              aria-label="Thông báo"
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+              {unreadCount > 0 && (
+                <span className="noti-badge">{unreadCount}</span>
+              )}
+            </button>
+
+            {showNoti && (
+              <div className="card noti-popover" role="region" aria-label="Danh sách thông báo">
+                <div className="noti-popover-head">
+                  <strong>Thông báo</strong>
+                  {unreadCount > 0 && (
+                    <button
+                      type="button"
+                      className="btn-link"
+                      onClick={onMarkAllRead}
+                    >
+                      Đánh dấu đã đọc
+                    </button>
+                  )}
+                </div>
+                {notifications.length === 0 ? (
+                  <p className="noti-empty">Chưa có thông báo nào.</p>
+                ) : (
+                  <ul className="noti-list">
+                    {notifications.map((item) => (
+                      <li
+                        key={item.id}
+                        className={`noti-item ${item.unread ? "unread" : ""}`}
+                      >
+                        <span className="noti-dot" aria-hidden="true" />
+                        <div>
+                          <p>{item.text}</p>
+                          <span>{item.time}</span>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </div>
+
           <button
             type="button"
             className="theme-toggle"

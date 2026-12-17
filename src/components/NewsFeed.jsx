@@ -10,7 +10,9 @@ function NewsFeed({
   onToggleLike,
   onToggleSave,
   onAddComment,
+  onEditPost,
   onDeletePost,
+  onSharePost,
   onSelectTopic,
   onSelectAuthor,
 }) {
@@ -64,7 +66,9 @@ function NewsFeed({
             onToggleLike={onToggleLike}
             onToggleSave={onToggleSave}
             onAddComment={onAddComment}
+            onEditPost={onEditPost}
             onDeletePost={onDeletePost}
+            onSharePost={onSharePost}
             onSelectTopic={onSelectTopic}
             onSelectAuthor={onSelectAuthor}
           />

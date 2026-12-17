@@ -7,13 +7,17 @@ function PostCard({
   onToggleLike,
   onToggleSave,
   onAddComment,
+  onEditPost,
   onDeletePost,
+  onSharePost,
   onSelectTopic,
   onSelectAuthor,
 }) {
   const [showComments, setShowComments] = useState(false);
   const [commentText, setCommentText] = useState("");
   const [imgError, setImgError] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editDraft, setEditDraft] = useState(post.content);
 
   console.log("Render PostCard:", post.id);
 
@@ -25,6 +29,14 @@ function PostCard({
     if (!trimmed) return;
     onAddComment(post.id, trimmed);
     setCommentText("");
+  }
+
+  function handleSaveEdit(e) {
+    e.preventDefault();
+    const trimmed = editDraft.trim();
+    if (!trimmed) return;
+    onEditPost(post.id, trimmed);
+    setIsEditing(false);
   }
 
   return (
@@ -47,8 +59,16 @@ function PostCard({
                 {post.author}
               </button>
               <span className="post-handle">{post.handle}</span>
+              {post.feeling && (
+                <span className="post-feeling">
+                  · {post.feeling.emoji} {post.feeling.label}
+                </span>
+              )}
             </div>
-            <span className="post-time">{post.time}</span>
+            <span className="post-time">
+              {post.time}
+              {post.edited ? " · Đã chỉnh sửa" : ""}
+            </span>
           </div>
         </div>
 
@@ -66,6 +86,19 @@ function PostCard({
               #{post.topic}
             </button>
           )}
+          {post.isMine && !isEditing && (
+            <button
+              type="button"
+              className="btn-edit"
+              onClick={() => {
+                setEditDraft(post.content);
+                setIsEditing(true);
+              }}
+              title="Sửa bài viết"
+            >
+              Sửa
+            </button>
+          )}
           {post.isMine && (
             <button
               type="button"
@@ -79,7 +112,36 @@ function PostCard({
         </div>
       </div>
 
-      <p className="post-content">{post.content}</p>
+      {isEditing ? (
+        <form className="edit-post-form" onSubmit={handleSaveEdit}>
+          <textarea
+            className="composer-textarea"
+            rows={3}
+            maxLength={500}
+            value={editDraft}
+            onChange={(e) => setEditDraft(e.target.value)}
+            autoFocus
+          />
+          <div className="edit-post-actions">
+            <button
+              type="button"
+              className="btn-secondary btn-sm"
+              onClick={() => setIsEditing(false)}
+            >
+              Hủy
+            </button>
+            <button
+              type="submit"
+              className="btn-primary btn-sm"
+              disabled={!editDraft.trim()}
+            >
+              Lưu thay đổi
+            </button>
+          </div>
+        </form>
+      ) : (
+        <p className="post-content">{post.content}</p>
+      )}
 
       {post.imageUrl && !imgError && (
         <div className="post-media">
@@ -97,7 +159,7 @@ function PostCard({
         <span>{post.comments.length} bình luận</span>
       </div>
 
-      <div className="post-actions">
+      <div className="post-actions post-actions-4">
         <button
           type="button"
           className={`action-btn ${post.liked ? "is-liked" : ""}`}
@@ -117,7 +179,22 @@ function PostCard({
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
           </svg>
-          <span>Bình luận ({post.comments.length})</span>
+          <span>Bình luận</span>
+        </button>
+
+        <button
+          type="button"
+          className="action-btn"
+          onClick={() => onSharePost(post)}
+        >
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="18" cy="5" r="3" />
+            <circle cx="6" cy="12" r="3" />
+            <circle cx="18" cy="19" r="3" />
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+          </svg>
+          <span>Chia sẻ</span>
         </button>
 
         <button
