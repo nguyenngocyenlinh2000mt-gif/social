@@ -534,6 +534,10 @@ function App() {
           selectedAuthor={selectedAuthor}
           onSelectAuthor={handleSelectAuthor}
           onOpenEditProfile={() => setShowEditProfile(true)}
+          onOpenProfileTab={() => {
+            setActiveTab("mine");
+            setShowNoti(false);
+          }}
         />
       </div>
 
