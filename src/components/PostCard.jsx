@@ -23,7 +23,9 @@ function PostCard({
   console.log("Render PostCard:", post.id);
 
   function handleDoubleClickMedia() {
-    onToggleLike(post.id);
+    if (!post.liked) {
+      onToggleLike(post.id);
+    }
     setBurstHeart(true);
     setTimeout(() => setBurstHeart(false), 650);
   }
@@ -188,8 +190,8 @@ function PostCard({
               type="button"
               className={`ig-icon-action ${post.liked ? "is-liked" : ""}`}
               onClick={() => onToggleLike(post.id)}
-              aria-label="Thích"
-              title="Thích"
+              aria-label={post.liked ? "Bỏ thích" : "Thích"}
+              title={post.liked ? "Bỏ thích" : "Thích"}
             >
               <svg className={post.liked ? "heart-pop" : ""} viewBox="0 0 24 24" width="24" height="24" fill={post.liked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
@@ -256,6 +258,13 @@ function PostCard({
             </button>
           )}
         </div>
+
+        {post.location && (
+          <p className="post-location-badge">
+            📍 Có vị trí đính kèm ({post.location.lat.toFixed(5)},{" "}
+            {post.location.lng.toFixed(5)})
+          </p>
+        )}
 
         {post.attachments && post.attachments.length > 0 && (
           <div className="ig-attachments-list">

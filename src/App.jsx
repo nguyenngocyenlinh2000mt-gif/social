@@ -7,6 +7,7 @@ import NewsFeed from "./components/NewsFeed";
 import SidebarRight from "./components/SidebarRight";
 import EditProfileModal from "./components/EditProfileModal";
 import Snowfall from "./components/Snowfall";
+import MapView from "./components/MapView";
 import {
   CURRENT_USER,
   INITIAL_NOTIFICATIONS,
@@ -60,6 +61,9 @@ function App() {
   const [selectedTopic, setSelectedTopic] = useState(null);
   const [selectedAuthor, setSelectedAuthor] = useState(null);
   const [sortBy, setSortBy] = useState("newest");
+  const [showMap, setShowMap] = useState(false);
+  const [selectedLocation, setSelectedLocation] = useState(null);
+  const [postLocation, setPostLocation] = useState(null);
   const toastTimerRef = useRef(null);
 
   console.log("Render App");
@@ -190,6 +194,7 @@ function App() {
       content,
       imageUrl,
       attachments: attachments || [],
+      location: postLocation || null,
       likes: 0,
       liked: false,
       saved: false,
@@ -197,6 +202,7 @@ function App() {
       comments: [],
     };
     setPosts((prev) => [newPost, ...prev]);
+    setPostLocation(null);
     setShowFeed(true);
     if (activeTab === "liked" || activeTab === "saved") {
       setActiveTab("all");
@@ -211,9 +217,8 @@ function App() {
         post.id === id
           ? {
               ...post,
-              liked: true,
-              likes: post.likes + 1,
-              userLikes: (post.userLikes || 0) + 1,
+              liked: !post.liked,
+              likes: Math.max(0, post.likes + (post.liked ? -1 : 1)),
             }
           : post
       )
@@ -292,7 +297,7 @@ function App() {
     return {
       totalCount: posts.length,
       mineCount: posts.filter((p) => p.isMine).length,
-      likedCount: posts.reduce((sum, p) => sum + (p.userLikes || 0), 0),
+      likedCount: posts.filter((p) => p.liked).length,
       savedCount: posts.filter((p) => p.saved).length,
     };
   }, [posts]);
@@ -494,6 +499,74 @@ function App() {
             onMarkViewed={handleMarkStoryViewed}
             onReactStory={handleReactStory}
           />
+
+          <div className="map-toolbar">
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setShowComposer((v) => !v)}
+            >
+              {showComposer ? "Ẩn tạo bài viết" : "Tạo bài viết"}
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setShowFeed((v) => !v)}
+            >
+              {showFeed ? "Ẩn bảng tin" : "Hiện bảng tin"}
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setShowMap((v) => !v)}
+            >
+              {showMap ? "Ẩn bản đồ" : "Hiện bản đồ"}
+            </button>
+          </div>
+
+          {showMap && (
+            <section className="map-panel">
+              <h2>Bản đồ cộng đồng Letters Social Mini</h2>
+              <MapView onLocationChange={setSelectedLocation} />
+              {selectedLocation ? (
+                <div className="map-location-info">
+                  <p>
+                    Đã chọn: {selectedLocation.lat.toFixed(5)},{" "}
+                    {selectedLocation.lng.toFixed(5)}
+                  </p>
+                  <button
+                    type="button"
+                    className="btn-primary btn-sm"
+                    onClick={() => {
+                      setPostLocation(selectedLocation);
+                      setShowComposer(true);
+                      showToast("Đã gắn vị trí này cho bài đăng mới!");
+                    }}
+                  >
+                    Sử dụng vị trí này cho bài đăng
+                  </button>
+                </div>
+              ) : (
+                <p>Nhấn vào bản đồ để chọn vị trí.</p>
+              )}
+            </section>
+          )}
+
+          {postLocation && showComposer && (
+            <div className="card attached-location-banner">
+              <span>
+                📍 Vị trí sẽ đính kèm bài đăng: {postLocation.lat.toFixed(5)},{" "}
+                {postLocation.lng.toFixed(5)}
+              </span>
+              <button
+                type="button"
+                className="btn-link"
+                onClick={() => setPostLocation(null)}
+              >
+                Bỏ vị trí
+              </button>
+            </div>
+          )}
 
           {showComposer && (
             <CreatePost
