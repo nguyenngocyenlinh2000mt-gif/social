@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import * as mapboxgl from 'mapbox-gl/esm';
+import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import MapboxGeocoder from '@mapbox/mapbox-gl-geocoder';
 import '@mapbox/mapbox-gl-geocoder/dist/mapbox-gl-geocoder.css';
@@ -29,11 +29,41 @@ function createRedPinIcon() {
   });
 }
 
+async function reverseGeocode(lng, lat, mapboxToken) {
+  if (isValidMapboxToken(mapboxToken)) {
+    try {
+      const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${lng},${lat}.json?language=vi&limit=1&access_token=${encodeURIComponent(mapboxToken)}`;
+      const res = await fetch(url);
+      if (res.ok) {
+        const data = await res.json();
+        const name = data?.features?.[0]?.place_name;
+        if (name) return name;
+      }
+    } catch {
+      // Fallback to Nominatim below
+    }
+  }
+
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=json&accept-language=vi&lat=${lat}&lon=${lng}`;
+    const res = await fetch(url);
+    if (res.ok) {
+      const data = await res.json();
+      if (data?.display_name) return data.display_name;
+    }
+  } catch {
+    // Ignore reverse geocoding network errors
+  }
+
+  return '';
+}
+
 function MapView({ onLocationChange }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const markerRef = useRef(null);
   const callbackRef = useRef(onLocationChange);
+  const geocodeSeqRef = useRef(0);
   const token = import.meta.env.VITE_MAPBOX_TOKEN;
   const hasRealMapboxToken = isValidMapboxToken(token);
 
@@ -51,13 +81,20 @@ function MapView({ onLocationChange }) {
   useEffect(() => {
     if (useFallback || !hasRealMapboxToken || !containerRef.current) return;
 
-    const map = new mapboxgl.Map({
-      accessToken: token,
-      container: containerRef.current,
-      style: 'mapbox://styles/mapbox/streets-v12',
-      center: HCM,
-      zoom: 11,
-    });
+    let map;
+    try {
+      map = new mapboxgl.Map({
+        accessToken: token,
+        container: containerRef.current,
+        style: 'mapbox://styles/mapbox/streets-v12',
+        center: HCM,
+        zoom: 12,
+      });
+    } catch {
+      setTimeout(() => setUseFallback(true), 0);
+      return;
+    }
+
     mapRef.current = map;
     map.addControl(new mapboxgl.NavigationControl());
 
@@ -70,11 +107,13 @@ function MapView({ onLocationChange }) {
       accessToken: token,
       mapboxgl,
       marker: false,
+      language: 'vi',
       placeholder: 'Tìm địa điểm...',
     });
     map.addControl(geocoder, 'top-left');
     geocoder.on('result', (event) => {
       const [lng, lat] = event.result.center;
+      geocodeSeqRef.current += 1;
       marker.setLngLat([lng, lat]);
       callbackRef.current?.({
         lng,
@@ -83,10 +122,19 @@ function MapView({ onLocationChange }) {
       });
     });
 
-    function selectPoint(event) {
+    async function selectPoint(event) {
       const { lng, lat } = event.lngLat;
+      const reqId = ++geocodeSeqRef.current;
       marker.setLngLat([lng, lat]);
-      callbackRef.current?.({ lng, lat });
+      callbackRef.current?.({
+        lng,
+        lat,
+        placeName: 'Đang lấy tên vị trí...',
+      });
+      const placeName = await reverseGeocode(lng, lat, token);
+      if (geocodeSeqRef.current === reqId) {
+        callbackRef.current?.({ lng, lat, placeName });
+      }
     }
     map.on('click', selectPoint);
 
@@ -98,7 +146,12 @@ function MapView({ onLocationChange }) {
     }
     map.on('error', handleMapError);
 
+    const resizeTimer = setTimeout(() => {
+      map.resize();
+    }, 150);
+
     return () => {
+      clearTimeout(resizeTimer);
       map.off('click', selectPoint);
       map.off('error', handleMapError);
       marker.remove();
@@ -108,7 +161,7 @@ function MapView({ onLocationChange }) {
     };
   }, [token, hasRealMapboxToken, useFallback]);
 
-  // Chế độ 2: OpenStreetMap (Leaflet) miễn phí khi chưa có token Mapbox hợp lệ
+  // Chế độ 2: OpenStreetMap (Leaflet) miễn phí khi chưa có token Mapbox hợp lệ hoặc WebGL lỗi
   useEffect(() => {
     if (!useFallback || !containerRef.current) return;
 
@@ -126,10 +179,19 @@ function MapView({ onLocationChange }) {
     const marker = L.marker(HCM_LAT_LNG, { icon: createRedPinIcon() }).addTo(map);
     markerRef.current = marker;
 
-    function selectPoint(event) {
+    async function selectPoint(event) {
       const { lat, lng } = event.latlng;
+      const reqId = ++geocodeSeqRef.current;
       marker.setLatLng([lat, lng]);
-      callbackRef.current?.({ lng, lat });
+      callbackRef.current?.({
+        lng,
+        lat,
+        placeName: 'Đang lấy tên vị trí...',
+      });
+      const placeName = await reverseGeocode(lng, lat, '');
+      if (geocodeSeqRef.current === reqId) {
+        callbackRef.current?.({ lng, lat, placeName });
+      }
     }
     map.on('click', selectPoint);
 
@@ -172,6 +234,7 @@ function MapView({ onLocationChange }) {
     const lng = parseFloat(item.lon);
     if (Number.isNaN(lat) || Number.isNaN(lng)) return;
 
+    geocodeSeqRef.current += 1;
     if (mapRef.current && markerRef.current) {
       markerRef.current.setLatLng([lat, lng]);
       mapRef.current.setView([lat, lng], 15);
