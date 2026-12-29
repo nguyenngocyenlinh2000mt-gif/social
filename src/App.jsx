@@ -534,8 +534,19 @@ function App() {
               {selectedLocation ? (
                 <div className="map-location-info">
                   <p>
-                    Đã chọn: {selectedLocation.lat.toFixed(5)},{" "}
-                    {selectedLocation.lng.toFixed(5)}
+                    <strong>Đã chọn:</strong>{" "}
+                    {selectedLocation.placeName ? (
+                      <>
+                        {selectedLocation.placeName} (
+                        {selectedLocation.lat.toFixed(5)},{" "}
+                        {selectedLocation.lng.toFixed(5)})
+                      </>
+                    ) : (
+                      <>
+                        {selectedLocation.lat.toFixed(5)},{" "}
+                        {selectedLocation.lng.toFixed(5)}
+                      </>
+                    )}
                   </p>
                   <button
                     type="button"
@@ -558,8 +569,10 @@ function App() {
           {postLocation && showComposer && (
             <div className="card attached-location-banner">
               <span>
-                📍 Vị trí sẽ đính kèm bài đăng: {postLocation.lat.toFixed(5)},{" "}
-                {postLocation.lng.toFixed(5)}
+                📍 Vị trí sẽ đính kèm bài đăng:{" "}
+                {postLocation.placeName
+                  ? `${postLocation.placeName} (${postLocation.lat.toFixed(5)}, ${postLocation.lng.toFixed(5)})`
+                  : `${postLocation.lat.toFixed(5)}, ${postLocation.lng.toFixed(5)}`}
               </span>
               <button
                 type="button"
