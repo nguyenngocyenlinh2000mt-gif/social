@@ -45,7 +45,11 @@ function MapView({ onLocationChange }) {
     geocoder.on('result', (event) => {
       const [lng, lat] = event.result.center;
       marker.setLngLat([lng, lat]);
-      callbackRef.current?.({ lng, lat });
+      callbackRef.current?.({
+        lng,
+        lat,
+        placeName: event.result.place_name || '',
+      });
     });
 
     function selectPoint(event) {

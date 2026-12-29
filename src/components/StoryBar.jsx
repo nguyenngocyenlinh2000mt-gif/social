@@ -1,11 +1,21 @@
-import { useEffect, useState } from "react";
-import { STORY_THEMES, getInitials } from "../data/posts";
+import { useEffect, useRef, useState } from "react";
+import { STORY_THEMES, compressImageFile, getInitials } from "../data/posts";
+import MapView from "./MapView";
 
 const STORY_EMOJIS = ["✨", "🔥", "💻", "🎉", "☕", "💡"];
+
+function formatLocationLabel(location) {
+  if (!location) return "";
+  if (location.placeName) {
+    return `${location.placeName} (${location.lat.toFixed(5)}, ${location.lng.toFixed(5)})`;
+  }
+  return `${location.lat.toFixed(5)}, ${location.lng.toFixed(5)}`;
+}
 
 function StoryBar({
   stories,
   currentUser,
+  selectedLocation,
   onAddStory,
   onMarkViewed,
   onReactStory,
@@ -15,9 +25,17 @@ function StoryBar({
   const [storyText, setStoryText] = useState("");
   const [storyEmoji, setStoryEmoji] = useState(STORY_EMOJIS[0]);
   const [storyBg, setStoryBg] = useState(STORY_THEMES[0]);
+  const [storyImage, setStoryImage] = useState("");
+  const [storyImageUrl, setStoryImageUrl] = useState("");
+  const [showImageUrlInput, setShowImageUrlInput] = useState(false);
+  const [showStoryMap, setShowStoryMap] = useState(false);
+  const [storyLocation, setStoryLocation] = useState(null);
+  const photoInputRef = useRef(null);
 
   const activeStory =
     activeIndex !== null && stories[activeIndex] ? stories[activeIndex] : null;
+  const previewImage = storyImage || storyImageUrl.trim();
+  const canSubmit = storyText.trim().length > 0 || previewImage.length > 0;
 
   useEffect(() => {
     if (activeIndex === null && !showCreate) return;
@@ -53,16 +71,45 @@ function StoryBar({
     }
   }
 
+  async function handleStoryPhotoChange(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await compressImageFile(file, 1080, 0.84);
+      setStoryImage(dataUrl);
+      setStoryImageUrl("");
+      setShowImageUrlInput(false);
+    } catch {
+      setStoryImage(URL.createObjectURL(file));
+    }
+    e.target.value = "";
+  }
+
+  function resetCreateForm() {
+    setStoryText("");
+    setStoryImage("");
+    setStoryImageUrl("");
+    setShowImageUrlInput(false);
+    setShowStoryMap(false);
+    setStoryLocation(null);
+  }
+
+  function handleCloseCreate() {
+    setShowCreate(false);
+    setShowStoryMap(false);
+  }
+
   function handleCreateSubmit(e) {
     e.preventDefault();
-    const trimmed = storyText.trim();
-    if (!trimmed) return;
+    if (!canSubmit) return;
     onAddStory({
-      text: trimmed,
+      text: storyText.trim(),
       emoji: storyEmoji,
       bg: storyBg,
+      imageUrl: previewImage,
+      location: storyLocation,
     });
-    setStoryText("");
+    resetCreateForm();
     setShowCreate(false);
   }
 
@@ -106,12 +153,20 @@ function StoryBar({
             >
               <div className={`ig-story-ring ${story.viewed ? "is-viewed" : ""}`}>
                 <div className="ig-story-ring-inner">
-                  <div
-                    className="avatar ig-avatar-story"
-                    style={{ background: story.avatarColor }}
-                  >
-                    {getInitials(story.author)}
-                  </div>
+                  {story.imageUrl ? (
+                    <img
+                      className="avatar ig-avatar-story avatar-img"
+                      src={story.imageUrl}
+                      alt={story.author}
+                    />
+                  ) : (
+                    <div
+                      className="avatar ig-avatar-story"
+                      style={{ background: story.avatarColor }}
+                    >
+                      {getInitials(story.author)}
+                    </div>
+                  )}
                 </div>
               </div>
               <span className="ig-story-name">{story.handle}</span>
@@ -169,8 +224,28 @@ function StoryBar({
             </div>
 
             <div className="story-modal-body">
-              <div className="story-big-emoji">{activeStory.emoji}</div>
-              <p className="story-modal-text">{activeStory.text}</p>
+              {activeStory.imageUrl ? (
+                <div className="story-viewer-photo-wrap">
+                  <img
+                    src={activeStory.imageUrl}
+                    alt={activeStory.text || `Tin của ${activeStory.author}`}
+                    className="story-viewer-photo"
+                  />
+                </div>
+              ) : (
+                <div className="story-big-emoji">{activeStory.emoji}</div>
+              )}
+
+              {activeStory.text && (
+                <p className="story-modal-text">{activeStory.text}</p>
+              )}
+
+              {activeStory.location && (
+                <div className="story-location-pill">
+                  📍 Có vị trí đính kèm:{" "}
+                  {formatLocationLabel(activeStory.location)}
+                </div>
+              )}
             </div>
 
             <div className="story-modal-footer">
@@ -216,7 +291,7 @@ function StoryBar({
           role="dialog"
           aria-modal="true"
           aria-label="Tạo tin mới"
-          onClick={() => setShowCreate(false)}
+          onClick={handleCloseCreate}
         >
           <div
             className="card story-create-modal"
@@ -227,7 +302,7 @@ function StoryBar({
               <button
                 type="button"
                 className="icon-close-btn"
-                onClick={() => setShowCreate(false)}
+                onClick={handleCloseCreate}
                 aria-label="Đóng"
               >
                 ×
@@ -235,8 +310,42 @@ function StoryBar({
             </div>
 
             <div className="story-preview-box" style={{ background: storyBg }}>
-              <span className="story-preview-emoji">{storyEmoji}</span>
-              <p>{storyText.trim() || "Chia sẻ khoảnh khắc nhanh với lớp..."}</p>
+              {previewImage ? (
+                <div className="story-preview-photo-wrap">
+                  <img
+                    src={previewImage}
+                    alt="Xem trước ảnh tin"
+                    className="story-preview-photo"
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="photo-remove-btn"
+                    onClick={() => {
+                      setStoryImage("");
+                      setStoryImageUrl("");
+                    }}
+                    aria-label="Gỡ ảnh tin"
+                  >
+                    ×
+                  </button>
+                </div>
+              ) : (
+                <span className="story-preview-emoji">{storyEmoji}</span>
+              )}
+              <p>
+                {storyText.trim() ||
+                  (previewImage
+                    ? ""
+                    : "Chia sẻ khoảnh khắc nhanh với lớp...")}
+              </p>
+              {storyLocation && (
+                <div className="story-location-pill">
+                  📍 {formatLocationLabel(storyLocation)}
+                </div>
+              )}
             </div>
 
             <form onSubmit={handleCreateSubmit} className="story-create-form">
@@ -249,6 +358,98 @@ function StoryBar({
                 placeholder="Hôm nay bạn có điều gì thú vị?"
                 autoFocus
               />
+
+              <input
+                ref={photoInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden-file-input"
+                onChange={handleStoryPhotoChange}
+                aria-label="Chọn ảnh cho tin"
+              />
+
+              <div className="story-media-tools">
+                <button
+                  type="button"
+                  className={`btn-ghost ${storyImage ? "active" : ""}`}
+                  onClick={() => photoInputRef.current?.click()}
+                >
+                  🖼️ Đăng ảnh
+                </button>
+                <button
+                  type="button"
+                  className={`btn-ghost ${showImageUrlInput ? "active" : ""}`}
+                  onClick={() => setShowImageUrlInput((v) => !v)}
+                >
+                  🔗 Link ảnh
+                </button>
+                <button
+                  type="button"
+                  className={`btn-ghost ${showStoryMap || storyLocation ? "active" : ""}`}
+                  onClick={() => setShowStoryMap((v) => !v)}
+                >
+                  📍 {showStoryMap ? "Ẩn bản đồ" : "Gắn địa chỉ"}
+                </button>
+                {selectedLocation && !storyLocation && (
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    onClick={() => setStoryLocation(selectedLocation)}
+                  >
+                    Dùng vị trí đã chọn
+                  </button>
+                )}
+              </div>
+
+              {showImageUrlInput && (
+                <input
+                  type="url"
+                  className="text-input"
+                  value={storyImageUrl}
+                  onChange={(e) => {
+                    setStoryImageUrl(e.target.value);
+                    setStoryImage("");
+                  }}
+                  placeholder="Dán URL hình ảnh (https://...)"
+                />
+              )}
+
+              {showStoryMap && (
+                <div className="story-map-box">
+                  <MapView onLocationChange={setStoryLocation} />
+                  {storyLocation ? (
+                    <div className="map-location-info">
+                      <p>
+                        Đã chọn: {formatLocationLabel(storyLocation)}
+                      </p>
+                      <button
+                        type="button"
+                        className="btn-link"
+                        onClick={() => setStoryLocation(null)}
+                      >
+                        Bỏ vị trí
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="story-map-hint">
+                      Nhấn vào bản đồ hoặc tìm địa điểm để gắn vị trí cho tin.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {!showStoryMap && storyLocation && (
+                <div className="story-attached-location">
+                  <span>📍 Đã gắn: {formatLocationLabel(storyLocation)}</span>
+                  <button
+                    type="button"
+                    className="btn-link"
+                    onClick={() => setStoryLocation(null)}
+                  >
+                    Bỏ
+                  </button>
+                </div>
+              )}
 
               <div className="story-picker-row">
                 <div className="story-emoji-list">
@@ -282,14 +483,14 @@ function StoryBar({
                 <button
                   type="button"
                   className="btn-secondary"
-                  onClick={() => setShowCreate(false)}
+                  onClick={handleCloseCreate}
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
                   className="btn-primary"
-                  disabled={!storyText.trim()}
+                  disabled={!canSubmit}
                 >
                   Đăng tin
                 </button>

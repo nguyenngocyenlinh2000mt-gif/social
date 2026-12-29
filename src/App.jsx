@@ -152,7 +152,7 @@ function App() {
     showToast("Đã cập nhật hồ sơ cá nhân!");
   }
 
-  function handleAddStory({ text, emoji, bg }) {
+  function handleAddStory({ text, emoji, bg, imageUrl, location }) {
     const newStory = {
       id: Date.now(),
       author: currentUser.name,
@@ -162,6 +162,8 @@ function App() {
       bg,
       emoji,
       text,
+      imageUrl: imageUrl || "",
+      location: location || null,
       viewed: false,
       isMine: true,
     };
@@ -495,6 +497,7 @@ function App() {
           <StoryBar
             stories={stories}
             currentUser={currentUser}
+            selectedLocation={selectedLocation}
             onAddStory={handleAddStory}
             onMarkViewed={handleMarkStoryViewed}
             onReactStory={handleReactStory}

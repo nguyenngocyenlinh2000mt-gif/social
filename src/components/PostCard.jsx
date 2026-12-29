@@ -261,8 +261,10 @@ function PostCard({
 
         {post.location && (
           <p className="post-location-badge">
-            📍 Có vị trí đính kèm ({post.location.lat.toFixed(5)},{" "}
-            {post.location.lng.toFixed(5)})
+            📍 Có vị trí đính kèm:{" "}
+            {post.location.placeName
+              ? `${post.location.placeName} (${post.location.lat.toFixed(5)}, ${post.location.lng.toFixed(5)})`
+              : `${post.location.lat.toFixed(5)}, ${post.location.lng.toFixed(5)}`}
           </p>
         )}
 
