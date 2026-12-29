@@ -2560,3 +2560,78 @@ select {
   background: var(--surface-soft, #f8fafc);
   font-size: 12.5px;
 }
+
+
+/* Mapbox / OpenStreetMap Fallback Search & Pin */
+.map-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.map-container {
+  position: relative;
+  z-index: 1;
+}
+
+.map-token-notice {
+  margin: 0 !important;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(245, 158, 11, 0.14);
+  color: var(--text, #1f2937);
+  font-size: 12.5px !important;
+  line-height: 1.4;
+}
+
+.map-search-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.map-search-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.map-search-error {
+  margin: 0 !important;
+  font-size: 12.5px !important;
+  color: #dc2626;
+}
+
+.map-search-results {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  max-height: 180px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.map-search-result-btn {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: var(--text, #111827);
+  padding: 7px 10px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.map-search-result-btn:hover {
+  background: var(--surface-hover, #f1f5f9);
+}
+
+.osm-pin-marker {
+  background: transparent;
+  border: 0;
+}
