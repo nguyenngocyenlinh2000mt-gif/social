@@ -1,22 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import Header from "./components/Header";
+import Footer from "./components/Footer";
+import Navigation from "./components/Navigation";
 import SidebarLeft from "./components/SidebarLeft";
-import StoryBar from "./components/StoryBar";
-import CreatePost from "./components/CreatePost";
-import NewsFeed from "./components/NewsFeed";
 import SidebarRight from "./components/SidebarRight";
 import EditProfileModal from "./components/EditProfileModal";
 import Snowfall from "./components/Snowfall";
-import MapView from "./components/MapView";
+import HomePage from "./pages/HomePage";
+import CreatePostPage from "./pages/CreatePostPage";
+import MapPage from "./pages/MapPage";
+import ProfilePage from "./pages/ProfilePage";
+import AboutPage from "./pages/AboutPage";
+import { getPosts, sendPost } from "./services/postService";
 import {
   CURRENT_USER,
   INITIAL_NOTIFICATIONS,
   INITIAL_STORIES,
   POST_CARD_THEMES,
   TOPICS,
-  getInitials,
   initialPosts,
 } from "./data/posts";
+import "./App.css";
 
 const THEME_KEY = "letters_social_theme_v1";
 const PROFILE_KEY = "letters_social_profile_v1";
@@ -35,7 +40,11 @@ function loadInitialProfile() {
     const raw = localStorage.getItem(PROFILE_KEY);
     if (!raw) return CURRENT_USER;
     const parsed = JSON.parse(raw);
-    if (parsed && typeof parsed.name === "string" && typeof parsed.handle === "string") {
+    if (
+      parsed &&
+      typeof parsed.name === "string" &&
+      typeof parsed.handle === "string"
+    ) {
       return { ...CURRENT_USER, ...parsed };
     }
     return CURRENT_USER;
@@ -53,20 +62,24 @@ function App() {
   const [theme, setTheme] = useState(loadInitialTheme);
   const [showFeed, setShowFeed] = useState(true);
   const [showSearch, setShowSearch] = useState(false);
-  const [showComposer, setShowComposer] = useState(true);
   const [showNoti, setShowNoti] = useState(false);
   const [showEditProfile, setShowEditProfile] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState("all");
-  const [selectedTopic, setSelectedTopic] = useState(null);
+  const [selectedTopic, setSelectedTopic] = useState("Tất cả");
+  const [likedOnly, setLikedOnly] = useState(false);
   const [selectedAuthor, setSelectedAuthor] = useState(null);
   const [sortBy, setSortBy] = useState("newest");
-  const [showMap, setShowMap] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState(null);
-  const [postLocation, setPostLocation] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [reloading, setReloading] = useState(false);
+  const [error, setError] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState("");
   const toastTimerRef = useRef(null);
 
-  console.log("Render App");
+  const navigate = useNavigate();
+  const routerLocation = useLocation();
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -86,7 +99,32 @@ function App() {
   }, [currentUser]);
 
   useEffect(() => {
-    document.title = `Letters Social - ${posts.length} bài viết`;
+    const controller = new AbortController();
+    async function loadPosts() {
+      try {
+        setLoading(true);
+        setError("");
+        const apiPosts = await getPosts(controller.signal);
+        if (!controller.signal.aborted) {
+          setPosts((current) => [
+            ...current.filter((p) => !String(p.id).startsWith("api-")),
+            ...apiPosts,
+          ]);
+        }
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          setError(err.message || "Không tải được bài viết");
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+    loadPosts();
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    document.title = `Letters Social Mini - ${posts.length} bài viết`;
   }, [posts.length]);
 
   useEffect(() => {
@@ -182,40 +220,78 @@ function App() {
     showToast(`Đã thả ${emoji} cho tin của ${author}`);
   }
 
-  function handleCreatePost({ content, topic, feeling, imageUrl, attachments }) {
-    const newPost = {
-      id: Date.now(),
-      author: currentUser.name,
-      handle: currentUser.handle,
-      avatarColor: currentUser.avatarColor,
-      avatarUrl: currentUser.avatarUrl,
-      cardBg: POST_CARD_THEMES[posts.length % POST_CARD_THEMES.length],
-      time: "Vừa xong",
-      topic,
-      feeling: feeling || null,
-      content,
-      imageUrl,
-      attachments: attachments || [],
-      location: postLocation || null,
-      likes: 0,
-      liked: false,
-      saved: false,
-      isMine: true,
-      comments: [],
-    };
-    setPosts((prev) => [newPost, ...prev]);
-    setPostLocation(null);
-    setShowFeed(true);
-    if (activeTab === "liked" || activeTab === "saved") {
-      setActiveTab("all");
+  async function handleReloadApi() {
+    if (reloading) return;
+    try {
+      setReloading(true);
+      setError("");
+      const apiPosts = await getPosts();
+      setPosts((current) => [
+        ...current.filter((p) => !String(p.id).startsWith("api-")),
+        ...apiPosts,
+      ]);
+      showToast("Đã tải lại bài viết từ API!");
+    } catch (err) {
+      setError(err.message || "Không tải được bài viết");
+    } finally {
+      setReloading(false);
     }
-    pushNotification(`${currentUser.handle} vừa đăng bài mới ở #${topic}`);
-    showToast("Đã chia sẻ bài viết mới!");
+  }
+
+  async function handleCreatePost({
+    content,
+    topic,
+    feeling,
+    imageUrl,
+    attachments,
+  }) {
+    try {
+      setSending(true);
+      setSendError("");
+      await sendPost({ topic, content });
+      const newPost = {
+        id: `local-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        author: currentUser.name,
+        handle: currentUser.handle,
+        avatarColor: currentUser.avatarColor,
+        avatarUrl: currentUser.avatarUrl,
+        cardBg: POST_CARD_THEMES[posts.length % POST_CARD_THEMES.length],
+        time: "Vừa xong",
+        topic,
+        feeling: feeling || null,
+        content,
+        imageUrl,
+        attachments: attachments || [],
+        location: selectedLocation,
+        likes: 0,
+        liked: false,
+        saved: false,
+        isMine: true,
+        comments: [],
+      };
+      setPosts((prev) => [newPost, ...prev]);
+      setSelectedLocation(null);
+      setShowFeed(true);
+      setSelectedTopic("Tất cả");
+      setLikedOnly(false);
+      if (activeTab === "liked" || activeTab === "saved") {
+        setActiveTab("all");
+      }
+      pushNotification(`${currentUser.handle} vừa đăng bài mới ở #${topic}`);
+      showToast("Đã chia sẻ bài viết mới!");
+      navigate("/");
+      return true;
+    } catch (err) {
+      setSendError(err.message || "Gửi bài viết thất bại");
+      return false;
+    } finally {
+      setSending(false);
+    }
   }
 
   function handleToggleLike(id) {
-    setPosts((prev) =>
-      prev.map((post) =>
+    setPosts((current) =>
+      current.map((post) =>
         post.id === id
           ? {
               ...post,
@@ -279,18 +355,29 @@ function App() {
   }
 
   function handleSelectTopic(topic) {
-    setSelectedTopic((prev) => (prev === topic ? null : topic));
+    setSelectedTopic((prev) => (prev === topic ? "Tất cả" : topic));
+    if (routerLocation.pathname !== "/") {
+      navigate("/");
+    }
   }
 
   function handleSelectAuthor(author) {
     setSelectedAuthor((prev) => (prev === author ? null : author));
+    if (routerLocation.pathname !== "/") {
+      navigate("/");
+    }
   }
 
   function handleResetFilters() {
     setSearchQuery("");
     setActiveTab("all");
-    setSelectedTopic(null);
+    setSelectedTopic("Tất cả");
+    setLikedOnly(false);
     setSelectedAuthor(null);
+  }
+
+  function handleChooseLocation(loc) {
+    setSelectedLocation(loc);
   }
 
   const unreadCount = notifications.filter((n) => n.unread).length;
@@ -304,6 +391,11 @@ function App() {
     };
   }, [posts]);
 
+  const minePosts = useMemo(
+    () => posts.filter((p) => p.isMine),
+    [posts]
+  );
+
   const filteredPosts = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
@@ -311,11 +403,14 @@ function App() {
       if (activeTab === "liked" && !post.liked) return false;
       if (activeTab === "saved" && !post.saved) return false;
       if (activeTab === "mine" && !post.isMine) return false;
-      if (selectedTopic && post.topic !== selectedTopic) return false;
+      if (selectedTopic !== "Tất cả" && post.topic !== selectedTopic)
+        return false;
+      if (likedOnly && !post.liked) return false;
       if (selectedAuthor && post.author !== selectedAuthor) return false;
 
       if (query) {
-        const hay = `${post.author} ${post.handle} ${post.topic} ${post.content}`.toLowerCase();
+        const hay =
+          `${post.author} ${post.handle} ${post.topic} ${post.content}`.toLowerCase();
         if (!hay.includes(query)) return false;
       }
       return true;
@@ -325,18 +420,39 @@ function App() {
       return [...list].sort((a, b) => b.likes - a.likes);
     }
     return list;
-  }, [posts, activeTab, selectedTopic, selectedAuthor, searchQuery, sortBy]);
+  }, [
+    posts,
+    activeTab,
+    selectedTopic,
+    likedOnly,
+    selectedAuthor,
+    searchQuery,
+    sortBy,
+  ]);
 
   const filterParts = [];
-  if (activeTab === "liked") filterParts.push("Đã thích");
+  if (activeTab === "liked" || likedOnly) filterParts.push("Đã thích");
   if (activeTab === "saved") filterParts.push("Đã lưu");
   if (activeTab === "mine") filterParts.push("Trang cá nhân");
-  if (selectedTopic) filterParts.push(`#${selectedTopic}`);
+  if (selectedTopic !== "Tất cả") filterParts.push(`#${selectedTopic}`);
   if (selectedAuthor) filterParts.push(selectedAuthor);
   if (searchQuery.trim()) filterParts.push(`"${searchQuery.trim()}"`);
 
+  const apiPostsCount = useMemo(
+    () => posts.filter((p) => String(p.id).startsWith("api-")).length,
+    [posts]
+  );
+  const localPostsCount = posts.length - apiPostsCount;
+
   const hasActiveFilters = filterParts.length > 0;
   const activeFiltersLabel = `Đang lọc: ${filterParts.join(" · ")}`;
+
+  const sidebarActiveTab =
+    routerLocation.pathname === "/profile"
+      ? "mine"
+      : routerLocation.pathname === "/"
+        ? activeTab
+        : "";
 
   return (
     <div className="ig-shell">
@@ -344,7 +460,10 @@ function App() {
       <div className="xmas-garland-bar" aria-hidden="true" />
       <Header
         searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
+        onSearchChange={(q) => {
+          setSearchQuery(q);
+          if (routerLocation.pathname !== "/") navigate("/");
+        }}
         theme={theme}
         onToggleTheme={handleToggleTheme}
         unreadCount={unreadCount}
@@ -354,19 +473,29 @@ function App() {
       <SidebarLeft
         currentUser={currentUser}
         stats={stats}
-        activeTab={activeTab}
+        activeTab={sidebarActiveTab}
         onTabChange={(tab) => {
-          setActiveTab(tab);
           setShowNoti(false);
+          if (tab === "mine") {
+            navigate("/profile");
+          } else {
+            setActiveTab(tab);
+            navigate("/");
+          }
         }}
         sortBy={sortBy}
         onSortChange={setSortBy}
         showFeed={showFeed}
         onToggleFeed={() => setShowFeed((prev) => !prev)}
         showSearch={showSearch}
-        onToggleSearch={() => setShowSearch((prev) => !prev)}
-        showComposer={showComposer}
-        onToggleComposer={() => setShowComposer((prev) => !prev)}
+        onToggleSearch={() => {
+          setShowSearch((prev) => !prev);
+          if (routerLocation.pathname !== "/") navigate("/");
+        }}
+        showComposer={routerLocation.pathname === "/create"}
+        onToggleComposer={() =>
+          navigate(routerLocation.pathname === "/create" ? "/" : "/create")
+        }
         theme={theme}
         onToggleTheme={handleToggleTheme}
         unreadCount={unreadCount}
@@ -420,206 +549,109 @@ function App() {
       )}
 
       <div className="ig-main-area">
-        <main className="ig-feed-col">
-          {showSearch && (
-            <div className="ig-search-bar card">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm bài viết, @username, #chủđề..."
-                autoFocus
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  className="search-clear"
-                  onClick={() => setSearchQuery("")}
-                  aria-label="Xóa tìm kiếm"
-                >
-                  ×
-                </button>
-              )}
-            </div>
-          )}
+        <main className="ig-feed-col container">
+          <Navigation />
 
-          {activeTab === "mine" && (
-            <section className="card ig-profile-banner-card" aria-label="Hồ sơ cá nhân">
-              <div className="ig-profile-ring-lg">
-                <div className="ig-story-ring-inner">
-                  {currentUser.avatarUrl ? (
-                    <img
-                      className="avatar ig-avatar-xl avatar-img"
-                      src={currentUser.avatarUrl}
-                      alt={currentUser.name}
-                    />
-                  ) : (
-                    <div
-                      className="avatar ig-avatar-xl"
-                      style={{ background: currentUser.avatarColor }}
-                    >
-                      {getInitials(currentUser.name)}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="ig-profile-details">
-                <div className="ig-profile-top-row">
-                  <h2>{currentUser.handle}</h2>
-                  <button
-                    type="button"
-                    className="btn-secondary btn-sm"
-                    onClick={() => setShowEditProfile(true)}
-                  >
-                    Chỉnh sửa trang cá nhân
-                  </button>
-                </div>
-
-                <div className="ig-profile-counts">
-                  <span><strong>{stats.mineCount}</strong> bài viết</span>
-                  <span><strong>{stats.likedCount}</strong> lượt thích</span>
-                  <span><strong>{stats.savedCount}</strong> đã lưu</span>
-                </div>
-
-                <div className="ig-profile-bio">
-                  <strong>{currentUser.name}</strong>
-                  <p>{currentUser.role}</p>
-                </div>
-              </div>
-            </section>
-          )}
-
-          <StoryBar
-            stories={stories}
-            currentUser={currentUser}
-            selectedLocation={selectedLocation}
-            onAddStory={handleAddStory}
-            onMarkViewed={handleMarkStoryViewed}
-            onReactStory={handleReactStory}
-          />
-
-          <div className="map-toolbar">
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => setShowComposer((v) => !v)}
-            >
-              {showComposer ? "Ẩn tạo bài viết" : "Tạo bài viết"}
-            </button>
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => setShowFeed((v) => !v)}
-            >
-              {showFeed ? "Ẩn bảng tin" : "Hiện bảng tin"}
-            </button>
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => setShowMap((v) => !v)}
-            >
-              {showMap ? "Ẩn bản đồ" : "Hiện bản đồ"}
-            </button>
-          </div>
-
-          {showMap && (
-            <section className="map-panel">
-              <h2>Bản đồ cộng đồng Letters Social Mini</h2>
-              <MapView onLocationChange={setSelectedLocation} />
-              {selectedLocation ? (
-                <div className="map-location-info">
-                  <p>
-                    <strong>Đã chọn:</strong>{" "}
-                    {selectedLocation.placeName ? (
-                      <>
-                        {selectedLocation.placeName} (
-                        {selectedLocation.lat.toFixed(5)},{" "}
-                        {selectedLocation.lng.toFixed(5)})
-                      </>
-                    ) : (
-                      <>
-                        {selectedLocation.lat.toFixed(5)},{" "}
-                        {selectedLocation.lng.toFixed(5)}
-                      </>
-                    )}
-                  </p>
-                  <button
-                    type="button"
-                    className="btn-primary btn-sm"
-                    onClick={() => {
-                      setPostLocation(selectedLocation);
-                      setShowComposer(true);
-                      showToast("Đã gắn vị trí này cho bài đăng mới!");
-                    }}
-                  >
-                    Sử dụng vị trí này cho bài đăng
-                  </button>
-                </div>
-              ) : (
-                <p>Nhấn vào bản đồ để chọn vị trí.</p>
-              )}
-            </section>
-          )}
-
-          {postLocation && showComposer && (
-            <div className="card attached-location-banner">
-              <span>
-                📍 Vị trí sẽ đính kèm bài đăng:{" "}
-                {postLocation.placeName
-                  ? `${postLocation.placeName} (${postLocation.lat.toFixed(5)}, ${postLocation.lng.toFixed(5)})`
-                  : `${postLocation.lat.toFixed(5)}, ${postLocation.lng.toFixed(5)}`}
-              </span>
-              <button
-                type="button"
-                className="btn-link"
-                onClick={() => setPostLocation(null)}
-              >
-                Bỏ vị trí
-              </button>
-            </div>
-          )}
-
-          {showComposer && (
-            <CreatePost
-              currentUser={currentUser}
-              topics={TOPICS}
-              onCreatePost={handleCreatePost}
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <HomePage
+                  posts={posts}
+                  filteredPosts={filteredPosts}
+                  currentUser={currentUser}
+                  stories={stories}
+                  selectedLocation={selectedLocation}
+                  onAddStory={handleAddStory}
+                  onMarkStoryViewed={handleMarkStoryViewed}
+                  onReactStory={handleReactStory}
+                  showSearch={showSearch}
+                  searchQuery={searchQuery}
+                  onSearchChange={setSearchQuery}
+                  showFeed={showFeed}
+                  onShowFeed={() => setShowFeed(true)}
+                  topics={TOPICS}
+                  topic={selectedTopic}
+                  setTopic={setSelectedTopic}
+                  likedOnly={likedOnly}
+                  setLikedOnly={setLikedOnly}
+                  loading={loading}
+                  reloading={reloading}
+                  error={error}
+                  onReloadApi={handleReloadApi}
+                  localPostsCount={localPostsCount}
+                  apiPostsCount={apiPostsCount}
+                  activeFiltersLabel={activeFiltersLabel}
+                  hasActiveFilters={hasActiveFilters}
+                  onResetFilters={handleResetFilters}
+                  onLike={handleToggleLike}
+                  onToggleSave={handleToggleSave}
+                  onAddComment={handleAddComment}
+                  onEditPost={handleEditPost}
+                  onDeletePost={handleDeletePost}
+                  onSharePost={handleSharePost}
+                  onSelectTopic={handleSelectTopic}
+                  onSelectAuthor={handleSelectAuthor}
+                />
+              }
             />
-          )}
-
-          {showFeed ? (
-            <NewsFeed
-              posts={filteredPosts}
-              currentUser={currentUser}
-              activeFiltersLabel={activeFiltersLabel}
-              hasActiveFilters={hasActiveFilters}
-              onResetFilters={handleResetFilters}
-              onToggleLike={handleToggleLike}
-              onToggleSave={handleToggleSave}
-              onAddComment={handleAddComment}
-              onEditPost={handleEditPost}
-              onDeletePost={handleDeletePost}
-              onSharePost={handleSharePost}
-              onSelectTopic={handleSelectTopic}
-              onSelectAuthor={handleSelectAuthor}
+            <Route
+              path="/create"
+              element={
+                <CreatePostPage
+                  currentUser={currentUser}
+                  topics={TOPICS}
+                  onAddPost={handleCreatePost}
+                  sending={sending}
+                  sendError={sendError}
+                  selectedLocation={selectedLocation}
+                  onClearLocation={() => setSelectedLocation(null)}
+                />
+              }
             />
-          ) : (
-            <div className="card empty-state">
-              <p>Bảng tin đang được ẩn.</p>
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={() => setShowFeed(true)}
-              >
-                Hiện bảng tin
-              </button>
-            </div>
-          )}
+            <Route
+              path="/map"
+              element={
+                <MapPage
+                  selectedLocation={selectedLocation}
+                  onChooseLocation={handleChooseLocation}
+                />
+              }
+            />
+            <Route
+              path="/profile"
+              element={
+                <ProfilePage
+                  currentUser={currentUser}
+                  stats={stats}
+                  minePosts={minePosts}
+                  onOpenEditProfile={() => setShowEditProfile(true)}
+                  onToggleLike={handleToggleLike}
+                  onToggleSave={handleToggleSave}
+                  onAddComment={handleAddComment}
+                  onEditPost={handleEditPost}
+                  onDeletePost={handleDeletePost}
+                  onSharePost={handleSharePost}
+                  onSelectTopic={handleSelectTopic}
+                  onSelectAuthor={handleSelectAuthor}
+                />
+              }
+            />
+            <Route path="/about" element={<AboutPage />} />
+            <Route
+              path="*"
+              element={
+                <div className="card empty-state">
+                  <p>Không tìm thấy trang.</p>
+                  <Link to="/" className="btn-primary router-btn-link">
+                    Về trang chủ
+                  </Link>
+                </div>
+              }
+            />
+          </Routes>
+
+          <Footer />
         </main>
 
         <SidebarRight
@@ -627,14 +659,14 @@ function App() {
           stats={stats}
           posts={posts}
           topics={TOPICS}
-          selectedTopic={selectedTopic}
+          selectedTopic={selectedTopic === "Tất cả" ? null : selectedTopic}
           onSelectTopic={handleSelectTopic}
           selectedAuthor={selectedAuthor}
           onSelectAuthor={handleSelectAuthor}
           onOpenEditProfile={() => setShowEditProfile(true)}
           onOpenProfileTab={() => {
-            setActiveTab("mine");
             setShowNoti(false);
+            navigate("/profile");
           }}
         />
       </div>

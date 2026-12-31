@@ -20,7 +20,7 @@ function getFileExt(name) {
   return parts.pop().slice(0, 4).toUpperCase();
 }
 
-function CreatePost({ currentUser, topics, onCreatePost }) {
+function CreatePost({ currentUser, topics, onCreatePost, sending = false }) {
   const [content, setContent] = useState("");
   const [topic, setTopic] = useState(topics[0] || "React");
   const [feeling, setFeeling] = useState(null);
@@ -29,6 +29,7 @@ function CreatePost({ currentUser, topics, onCreatePost }) {
   const [uploadedPhoto, setUploadedPhoto] = useState("");
   const [showUrlInput, setShowUrlInput] = useState(false);
   const [attachments, setAttachments] = useState([]);
+  const [error, setError] = useState("");
   const photoInputRef = useRef(null);
   const fileInputRef = useRef(null);
 
@@ -74,9 +75,14 @@ function CreatePost({ currentUser, topics, onCreatePost }) {
     setAttachments((prev) => prev.filter((item) => item.id !== id));
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    if (!canSubmit) return;
+    if (sending) return;
+    if (!canSubmit) {
+      setError("Vui lòng nhập nội dung hoặc chọn ảnh trước khi đăng bài!");
+      return;
+    }
+    setError("");
 
     const firstImageAttachment = !previewPhoto
       ? attachments.find((a) => a.isImage)
@@ -88,7 +94,7 @@ function CreatePost({ currentUser, topics, onCreatePost }) {
 
     const finalImage = previewPhoto || firstImageAttachment?.url || "";
 
-    onCreatePost({
+    const ok = await onCreatePost({
       content:
         content.trim() ||
         (finalImage ? "Đã chia sẻ một khoảnh khắc Giáng sinh 🎄" : "Đã chia sẻ tệp đính kèm"),
@@ -98,13 +104,15 @@ function CreatePost({ currentUser, topics, onCreatePost }) {
       attachments: remainingAttachments,
     });
 
-    setContent("");
-    setFeeling(null);
-    setShowFeelings(false);
-    setImageUrl("");
-    setUploadedPhoto("");
-    setShowUrlInput(false);
-    setAttachments([]);
+    if (ok !== false) {
+      setContent("");
+      setFeeling(null);
+      setShowFeelings(false);
+      setImageUrl("");
+      setUploadedPhoto("");
+      setShowUrlInput(false);
+      setAttachments([]);
+    }
   }
 
   return (
@@ -145,9 +153,13 @@ function CreatePost({ currentUser, topics, onCreatePost }) {
               rows={3}
               maxLength={MAX_LENGTH}
               value={content}
-              onChange={(e) => setContent(e.target.value)}
+              onChange={(e) => {
+                setContent(e.target.value);
+                if (error) setError("");
+              }}
               placeholder="Chia sẻ ảnh hoặc điều gì đó ấm áp mùa Giáng sinh..."
             />
+            {error && <p className="composer-error">{error}</p>}
           </div>
         </div>
 
@@ -336,8 +348,8 @@ function CreatePost({ currentUser, topics, onCreatePost }) {
             </span>
           </div>
 
-          <button type="submit" className="btn-primary btn-with-icon" disabled={!canSubmit}>
-            <span>Đăng bài</span>
+          <button type="submit" className="btn-primary btn-with-icon" disabled={sending}>
+            <span>{sending ? "Đang gửi..." : "Đăng bài"}</span>
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <line x1="22" y1="2" x2="11" y2="13" />
               <polygon points="22 2 15 22 11 13 2 9 22 2" />
